@@ -8,8 +8,8 @@ import { type Group, groupOf, type SessionFacts } from "./grouping.ts";
 import { ClockIcon } from "./icons.tsx";
 import { heldMarks } from "./marks-held.ts";
 import { messages } from "./messages.ts";
-import { sessionGroupsPlugin } from "./plugin.ts";
-import { drawnByGroups, sessionFacts } from "./rail-rows.ts";
+import { threadsPlugin } from "./plugin.ts";
+import { drawnInThreads, sessionFacts } from "./rail-rows.ts";
 
 type SessionRow = RailRow & { readonly kind: "workspace" };
 
@@ -25,7 +25,7 @@ function sessionAction(
 ): RailAction {
 	return {
 		...item,
-		id: sessionGroupsPlugin.id(short),
+		id: threadsPlugin.id(short),
 		appliesTo: (row) => {
 			const facts = sessionFacts(row);
 			return row.kind === "workspace" && facts !== undefined && offered(facts, row);
@@ -43,7 +43,7 @@ const pinItem = (pinned: boolean) =>
 		{ title: messages.message(pinned ? "pin" : "unpin"), order: 2, icon: pinned ? KeepIcon : KeepOffIcon },
 		(facts, row) => {
 			const group = standing(facts);
-			return drawnByGroups(row) && group !== "snoozed" && group !== "settled" && (group === "pinned") !== pinned;
+			return drawnInThreads(row) && group !== "snoozed" && group !== "settled" && (group === "pinned") !== pinned;
 		},
 		(row, _facts, ctx) => pin(heldMarks(), row.workspace, pinned, ctx),
 	);

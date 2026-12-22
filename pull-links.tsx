@@ -57,7 +57,7 @@ export function PullLinks({ session }: { readonly session: SessionId }) {
 						aria-label={t("pulls", pulls.length)}
 						className={styles.pull}
 						data-state={state}
-						data-session-groups-pulls=""
+						data-threads-pulls=""
 						type="button"
 					/>
 				}

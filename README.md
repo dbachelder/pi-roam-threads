@@ -1,8 +1,8 @@
-# Session groups
+# Threads
 
 A [Pi Roam](https://pi.dev/roam) plugin that groups the sidebar's sessions by what they need from you: an inbox for your
-agents. It is modeled after [T3 Code](https://t3.codes)'s sidebar. The Projects tab at the top goes back to the project
-tree.
+agents. It is modeled after [T3 Code](https://t3.codes)'s sidebar. The Threads tab at the top shows the groups, the
+Projects tab the project tree.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="screenshots/sidebar-light.png">
@@ -12,13 +12,13 @@ tree.
 ## Install
 
 ```sh
-pi-roam plugin install git:github.com/dbachelder/pi-roam-inbox
+pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
 ```
 
 Pull request titles and states need the [GitHub CLI](https://cli.github.com), signed in on the machines your sessions
 work on.
 
-## Groups
+## The Threads tab
 
 | Group | What is in it |
 | --- | --- |

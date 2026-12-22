@@ -4,7 +4,7 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import type { SessionFacts } from "./grouping.ts";
 
-/** The rows the groups drew: the coding app offers its own Pin on the project tree's rows, never on these. */
+/** The rows the Threads tab drew: the coding app offers its own Pin on the project tree's rows, never on these. */
 const ours = new WeakSet<RailRow>();
 
 export function railRowOf(row: SelectionRow<WorkspaceId>): RailRow {
@@ -22,7 +22,7 @@ export function railRowOf(row: SelectionRow<WorkspaceId>): RailRow {
 	return made;
 }
 
-export const drawnByGroups = (row: RailRow): boolean => ours.has(row);
+export const drawnInThreads = (row: RailRow): boolean => ours.has(row);
 
 /** A session row's facts; `undefined` for any other row, and for a session the reader isn't in. */
 export function sessionFacts(row: RailRow): SessionFacts | undefined {

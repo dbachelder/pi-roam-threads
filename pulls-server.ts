@@ -27,14 +27,14 @@ import { callerOfPrincipal, type ExecutionEnv, givesTo, Things } from "@earendil
 import { MachineConnections, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
 import { Pull, PullState, SessionPulls } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { sessionGroupsPlugin } from "./plugin.ts";
+import { threadsPlugin } from "./plugin.ts";
 import { dueAt, pullsNamed } from "./pulls.ts";
 
 const Due = obj({ url: str(), machine: MachineId });
 const Read = obj({ title: str(), state: PullState });
 
 /** Every session's pull requests. It checks no caller: `SessionPulls` does. */
-export const PullStore = sessionGroupsPlugin.local("pull-store", {
+export const PullStore = threadsPlugin.local("pull-store", {
 	version: 1,
 	params: {},
 	members: {
@@ -49,7 +49,7 @@ export const PullStore = sessionGroupsPlugin.local("pull-store", {
 	},
 });
 
-const Pulls = sessionGroupsPlugin.table("pulls", {
+const Pulls = threadsPlugin.table("pulls", {
 	version: 1,
 	columns: {
 		session: SessionId,
@@ -183,7 +183,7 @@ export function readOf(out: string): Static<typeof Read> | undefined {
 	return { title, state: known === "open" && isDraft ? "draft" : known };
 }
 
-const NOT_HERE: Admission<never> = deny("session-groups: not present in this session", messages.message("notPresent"));
+const NOT_HERE: Admission<never> = deny("threads: not present in this session", messages.message("notPresent"));
 const PRESENT: Admission<Record<string, never>> = allow({});
 
 /** Anyone present in the session: its own agents, which find the pull requests, and the people who see it. */

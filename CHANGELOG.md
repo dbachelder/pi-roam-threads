@@ -1,3 +1,12 @@
+## [0.4.0]
+
+### Changed
+
+- The plugin is `dbachelder.threads`, in the repository `pi-roam-threads`; it was `dbachelder.session-groups`, in
+  `pi-roam-inbox`. Pi Roam keeps a plugin's data under its name, so snoozed and settled sessions are back in the Inbox,
+  pull requests found before are gone from the rows, and the folds start over. Remove the old one when you install it.
+- The Groups tab is called Threads.
+
 ## [0.3.0]
 
 ### Added
