@@ -1,3 +1,18 @@
+## [0.3.0]
+
+### Added
+
+- Snooze for 1–24 hours or 1–14 days, until an hour on one of the next 14 days, or until any date and time.
+
+### Changed
+
+- The quick snooze times are T3 Code's: 30 minutes, 1 hour, tomorrow, next week and indefinitely. In 3 hours and This
+  evening are gone.
+
+### Fixed
+
+- Tab reaches a row's Snooze and Settle.
+
 ## [0.2.0]
 
 ### Added

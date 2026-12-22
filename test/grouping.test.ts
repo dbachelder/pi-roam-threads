@@ -5,7 +5,7 @@ import type { EpochMs, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { FailedBefore, Filed, FiledAt, Pinned, SnoozedUntil } from "../contract.ts";
 import { type Group, grouped, groupOf, nextWake, returnedAt, type SessionFacts } from "../grouping.ts";
-import { INDEFINITE, presetsAt } from "../presets.ts";
+import { daysAfter, endOf, fieldValue, hoursOf, INDEFINITE, inDays, inHours, presetsAt } from "../presets.ts";
 
 const NOW = 1_000_000;
 type Marks = SessionFacts["marks"];
@@ -79,23 +79,40 @@ it("lists a session once, a returned one where it came back", () => {
 });
 
 describe("the snooze choices", () => {
-	const choices = (now: Date) => new Map(presetsAt(now.getTime()).map(({ id, until }) => [id, until]));
+	const choices = (now: Date) =>
+		new Map(presetsAt(now.getTime()).map(({ id, time }) => [id, endOf(time, now.getTime())]));
 
 	it("on a Tuesday afternoon", () => {
 		const at = choices(new Date(2026, 11, 22, 14, 0));
-		assert.equal(at.get("evening"), new Date(2026, 11, 22, 18).getTime());
+		assert.equal(at.get("halfHour"), new Date(2026, 11, 22, 14, 30).getTime());
 		assert.equal(at.get("tomorrow"), new Date(2026, 11, 23, 9).getTime());
-		assert.equal(at.get("monday"), new Date(2026, 11, 28, 9).getTime());
+		assert.equal(at.get("nextWeek"), new Date(2026, 11, 28, 9).getTime());
 		assert.equal(at.get("indefinite"), INDEFINITE);
 	});
 
-	it("leaves out an evening that has passed, and a Monday that is tomorrow", () => {
-		const at = choices(new Date(2026, 11, 27, 20, 0));
-		assert.equal(at.has("evening"), false);
-		assert.equal(at.has("monday"), false);
+	it("leaves out a Monday that is tomorrow, and means the next one on a Monday", () => {
+		assert.equal(choices(new Date(2026, 11, 27, 20)).has("nextWeek"), false);
+		assert.equal(choices(new Date(2026, 11, 21, 8)).get("nextWeek"), new Date(2026, 11, 28, 9).getTime());
 	});
 
-	it("means the next Monday on a Monday", () => {
-		assert.equal(choices(new Date(2026, 11, 21, 8)).get("monday"), new Date(2026, 11, 28, 9).getTime());
+	it("counts hours and days from the press, a day to the same time of day", () => {
+		const pressed = new Date(2026, 11, 30, 14, 5).getTime();
+		assert.equal(endOf(inHours(24), pressed), new Date(2026, 11, 31, 14, 5).getTime());
+		assert.equal(endOf(inDays(14), pressed), new Date(2027, 0, 13, 14, 5).getTime());
+	});
+
+	it("offers the 14 days after today, each with its hours", () => {
+		const days = daysAfter(new Date(2026, 11, 21, 23, 30).getTime());
+		assert.equal(days.length, 14);
+		assert.equal(days[0], new Date(2026, 11, 22).getTime());
+		assert.equal(days[13], new Date(2027, 0, 4).getTime());
+		assert.equal(hoursOf(days[3]!).length, 24);
+		assert.equal(hoursOf(days[3]!)[15], new Date(2026, 11, 25, 15).getTime());
+	});
+
+	it("gives a date field the local time it reads back", () => {
+		const at = new Date(2027, 0, 4, 9, 5).getTime();
+		assert.equal(fieldValue(at), "2027-01-04T09:05");
+		assert.equal(new Date(fieldValue(at)).getTime(), at);
 	});
 });

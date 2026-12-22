@@ -1,44 +1,86 @@
-// The snooze choices: T3 Code's defaults, in the device's local time.
+// When a snooze can end: the quick choices, and those a person drills down to, in the device's local time.
+
+/** A time offered: a fixed one, or one counted from the press ("In 1 hour"), not from when the menu opened. */
+export type Time = { readonly at: number } | { readonly in: (pressed: number) => number };
 
 export type Preset = {
-	readonly id: "hour" | "threeHours" | "evening" | "tomorrow" | "monday" | "indefinite";
-	readonly until: number;
+	readonly id: "halfHour" | "hour" | "tomorrow" | "nextWeek" | "indefinite";
+	readonly time: Time;
 };
 
 /** Far enough away that only the person wakes it (T3 Code's own value). */
 export const INDEFINITE = Date.UTC(9999, 11, 31, 23, 59, 59);
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 
-/** The choices at `now`, without a time that has passed or one an earlier choice already gives. */
-export function presetsAt(now: number): readonly Preset[] {
+export const MAX_HOURS = 24;
+export const MAX_DAYS = 14;
+
+/** `hour` o'clock on the day `days` after `now`'s. */
+function clock(now: number, days: number, hour: number): Date {
 	const today = new Date(now);
-	const at = (days: number, hour: number) =>
-		new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour).getTime();
-	const all: readonly Preset[] = [
-		{ id: "hour", until: now + HOUR },
-		{ id: "threeHours", until: now + 3 * HOUR },
-		{ id: "evening", until: at(0, 18) },
-		{ id: "tomorrow", until: at(1, 9) },
-		// The next Monday after today: a week away on a Monday.
-		{ id: "monday", until: at((8 - today.getDay()) % 7 || 7, 9) },
-		{ id: "indefinite", until: INDEFINITE },
-	];
-	return all.filter(({ until }, index) => until > now && all.findIndex((each) => each.until === until) === index);
+	return new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour);
 }
 
-/** When `preset`, offered at `shown`, ends if chosen now: "In 1 hour" counts from the press. */
-export function untilOf({ id, until }: Preset, shown: number): number {
-	return id === "hour" || id === "threeHours" ? until + Date.now() - shown : until;
+export const inHours = (count: number): Time => ({ in: (pressed) => pressed + count * HOUR });
+
+/** The same time of day, `count` days on, also over a clock change. */
+export const inDays = (count: number): Time => ({
+	in: (pressed) => {
+		const date = new Date(pressed);
+		return date.setDate(date.getDate() + count);
+	},
+});
+
+/** When `time` ends if chosen at `pressed`. */
+export const endOf = (time: Time, pressed: number): number => ("at" in time ? time.at : time.in(pressed));
+
+/** The quick choices at `now`, without a time an earlier one already gives. */
+export function presetsAt(now: number): readonly Preset[] {
+	const all: readonly Preset[] = [
+		{ id: "halfHour", time: { in: (pressed) => pressed + 30 * MINUTE } },
+		{ id: "hour", time: inHours(1) },
+		{ id: "tomorrow", time: { at: clock(now, 1, 9).getTime() } },
+		// The next Monday after today: a week away on a Monday.
+		{ id: "nextWeek", time: { at: clock(now, (8 - new Date(now).getDay()) % 7 || 7, 9).getTime() } },
+		{ id: "indefinite", time: { at: INDEFINITE } },
+	];
+	const ends = all.map(({ time }) => endOf(time, now));
+	return all.filter((_, index) => ends.indexOf(ends[index]!) === index);
 }
+
+/** The midnights of the days after `now`'s. */
+export const daysAfter = (now: number): readonly number[] =>
+	Array.from({ length: MAX_DAYS }, (_, index) => clock(now, index + 1, 0).getTime());
+
+/** The full hours of `day`, without one a clock change skips. */
+export const hoursOf = (day: number): readonly number[] =>
+	Array.from({ length: 24 }, (_, hour) => [hour, clock(day, 0, hour)] as const)
+		.filter(([hour, date]) => date.getHours() === hour)
+		.map(([, date]) => date.getTime());
+
+const TIME = { hour: "numeric", minute: "2-digit" } as const;
+
+export const dayLabel = (day: number, language: string): string =>
+	new Date(day).toLocaleDateString(language, { weekday: "long", month: "short", day: "numeric" });
+
+export const timeLabel = (at: number, language: string): string => new Date(at).toLocaleTimeString(language, TIME);
 
 /** `until` as the person reads it: the time alone today, else with its day; nothing for an indefinite snooze. */
 export function wakeLabel(until: number, now: number, language: string): string | undefined {
 	if (until >= INDEFINITE) return undefined;
 	const date = new Date(until);
-	const time = { hour: "numeric", minute: "2-digit" } as const;
-	if (date.toDateString() === new Date(now).toDateString()) return date.toLocaleTimeString(language, time);
+	if (date.toDateString() === new Date(now).toDateString()) return timeLabel(until, language);
 	const soon = until - now < 6 * 24 * HOUR;
 	const day = soon ? ({ weekday: "short" } as const) : ({ month: "short", day: "numeric" } as const);
-	return date.toLocaleString(language, { ...day, ...time });
+	return date.toLocaleString(language, { ...day, ...TIME });
+}
+
+/** `at` as a `datetime-local` field's value, which is local time without a zone. */
+export function fieldValue(at: number): string {
+	const date = new Date(at);
+	const two = (part: number) => String(part).padStart(2, "0");
+	const day = [String(date.getFullYear()), two(date.getMonth() + 1), two(date.getDate())].join("-");
+	return `${day}T${two(date.getHours())}:${two(date.getMinutes())}`;
 }

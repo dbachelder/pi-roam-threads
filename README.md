@@ -31,7 +31,10 @@ work on.
 A row shows the session's name and status, then its machine, project and pull requests. Under a pointer it offers
 Snooze and Settle, or the way back from either. Everything else is in its right-click menu; without a pointer, under ⋯.
 
-<img alt="The snooze times, opened from a session's row" src="screenshots/snooze.png" width="455">
+<img alt="The snooze times, opened from a session's row" src="screenshots/snooze.png" width="740">
+
+A snooze lasts 30 minutes, an hour, until tomorrow or next Monday at 9:00, or until you wake it. **In** drills down to
+1–24 hours or 1–14 days, **Another day** to an hour on one of the next 14 days, and **Custom…** takes any date and time.
 
 - A snoozed session comes back early if it fails or asks you something. A finished answer doesn't wake it.
 - A settled session comes back when it gets a new message. Settling also unpins.
@@ -49,8 +52,8 @@ open one it is read again every 5 minutes, and at once after the session's own `
 
 ## Differences from T3 Code
 
-Not here: pull requests found from the checked-out branch, manual order, thread groups, automatic settling and custom
-snooze times. This plugin is a separate project, not made by or affiliated with the T3 Code team.
+Not here: pull requests found from the checked-out branch, manual order, thread groups and automatic settling. This
+plugin is a separate project, not made by or affiliated with the T3 Code team.
 
 ## How it works
 

@@ -4,34 +4,35 @@
 // The first line is Pi Roam's own `RailRowView`, so opening, renaming, dragging, the right-click menu and the focus
 // after a move stay the coding app's; `session-row.module.css` stretches its link over the whole row and hides the
 // end it draws (its time and, with a pointer, its ⋯).
-import { Button, IconButton, SideNavigation } from "@earendil-works/elanor-react";
+import { Button, SideNavigation } from "@earendil-works/elanor-react";
 import { type Context, type SelectionRow, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import {
 	CheckIcon,
 	ErrorLine,
 	InboxIcon,
-	Menu,
 	TaskAltIcon,
 	useAction,
 	useMessages,
-	usePopup,
 	useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { markOf, reasonOf, TimeAgo, useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type CSSProperties, memo, useMemo, useState } from "react";
+import { type CSSProperties, memo, useMemo } from "react";
+import { askAfterMenu } from "./asking.ts";
 import { giveBack, settle, snooze } from "./filing.ts";
 import { filingOf, type Group } from "./grouping.ts";
 import { ClockIcon, LaptopIcon, ServerIcon } from "./icons.tsx";
 import { heldMarks } from "./marks-held.ts";
 import { messages } from "./messages.ts";
-import { type Preset, presetsAt, untilOf, wakeLabel } from "./presets.ts";
+import { endOf, wakeLabel } from "./presets.ts";
 import { hue, initials } from "./project-badge.ts";
 import { PullLinks } from "./pull-links.tsx";
 import { railRowOf } from "./rail-rows.ts";
 import styles from "./session-row.module.css";
+import { language } from "./snooze-choices.ts";
+import { SnoozeMenu } from "./snooze-menu.tsx";
 
 type Row = SelectionRow<WorkspaceId>;
 
@@ -91,8 +92,6 @@ export const SessionRow = memo(function SessionRow({
 	);
 });
 
-const language = () => document.documentElement.lang || navigator.language;
-
 /** What the session is at, or how long ago it last was at something. */
 function Status({ row, group, asks }: { readonly row: Row; readonly group: Group; readonly asks: boolean }) {
 	const { t } = useMessages(messages);
@@ -147,6 +146,7 @@ type QuickProps = {
 function Quick({ row, group, busy, run }: QuickProps) {
 	const { t } = useMessages(messages);
 	const session = row.row;
+	const failed = row.attention === "failed";
 	if (group === "snoozed" || group === "settled")
 		return (
 			<Button
@@ -162,7 +162,13 @@ function Quick({ row, group, busy, run }: QuickProps) {
 		);
 	return (
 		<>
-			<SnoozeMenu busy={busy} group={group} row={row} run={run} />
+			<SnoozeMenu
+				busy={busy}
+				choose={(time) => run((ctx) => snooze(heldMarks(), session, failed, endOf(time, Date.now()), ctx))}
+				className={styles.button}
+				custom={() => askAfterMenu({ session, name: row.name, failed, custom: true })}
+				name={row.name}
+			/>
 			{row.attention === "working" ? null : (
 				<Button
 					aria-label={t("settleNow", row.name)}
@@ -178,50 +184,6 @@ function Quick({ row, group, busy, run }: QuickProps) {
 			)}
 		</>
 	);
-}
-
-function SnoozeMenu({ row, busy, run }: QuickProps) {
-	const { t } = useMessages(messages);
-	const popup = usePopup();
-	const choose = (preset: Preset, shown: number) =>
-		run((ctx) => snooze(heldMarks(), row.row, row.attention === "failed", untilOf(preset, shown), ctx));
-	return (
-		<Menu.Root popup={popup}>
-			<Menu.Trigger
-				render={
-					<IconButton
-						aria-label={t("snoozeNow", row.name)}
-						className={styles.button}
-						density="compact"
-						disabled={busy}
-						hierarchy="tertiary"
-					/>
-				}
-			>
-				<ClockIcon />
-			</Menu.Trigger>
-			<Menu.Portal>
-				<Menu.Positioner align="end" sideOffset={4}>
-					<Menu.Popup data-session-groups-presets="">
-						<Presets choose={choose} />
-					</Menu.Popup>
-				</Menu.Positioner>
-			</Menu.Portal>
-		</Menu.Root>
-	);
-}
-
-function Presets({ choose }: { readonly choose: (preset: Preset, shown: number) => void }) {
-	const { t } = useMessages(messages);
-	const [now] = useState(Date.now);
-	return presetsAt(now).map((preset) => {
-		const at = wakeLabel(preset.until, now, language());
-		return (
-			<Menu.Item closeOnClick key={preset.id} onClick={() => choose(preset, now)}>
-				{at === undefined ? t(preset.id) : `${t(preset.id)} · ${at}`}
-			</Menu.Item>
-		);
-	});
 }
 
 /** Where the session runs and what for: its machine, then its project (outside one, its own folder's name). */

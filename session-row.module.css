@@ -227,9 +227,21 @@
 		background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	}
 
+	/* Unseen, not `display: none`: while Tab moves from the row's link to a button, neither has the focus, and a button
+	 * undrawn at that moment can't take it. */
+	.quick {
+		position: absolute;
+		inset-inline-end: var(--rail-row-end);
+		display: inline-flex;
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	.row:is(:hover, :has(:focus-visible), :has([data-popup-open])):not(:has([data-coding-row][hidden])) {
 		& > .quick {
-			display: inline-flex;
+			position: static;
+			opacity: 1;
+			pointer-events: auto;
 		}
 
 		& > .status {

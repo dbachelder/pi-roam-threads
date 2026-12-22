@@ -3,7 +3,13 @@
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useSyncExternalStore } from "react";
 
-export type Asking = { readonly session: WorkspaceId; readonly name: string; readonly failed: boolean };
+export type Asking = {
+	readonly session: WorkspaceId;
+	readonly name: string;
+	readonly failed: boolean;
+	/** Straight to a time of the person's own. */
+	readonly custom?: boolean;
+};
 
 let asking: Asking | undefined;
 const readers = new Set<() => void>();
