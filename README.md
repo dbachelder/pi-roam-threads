@@ -39,8 +39,8 @@ rows, reads the next ones.
 A row shows the session's name and status, then its machine, project and pull requests. Under a pointer it offers
 Snooze and Settle, or the way back from either. Everything else is in its right-click menu; without a pointer, under ⋯.
 
-A machine whose name starts with an emoji (`🚀 byteforce`) shows that emoji instead of the laptop or server icon. A
-project's (`😡 Wrath`) takes the place of its two letters.
+A machine whose name starts with an emoji (`🚀 workstation`) shows that emoji instead of the laptop or server icon. A
+project's (`🛍️ web-shop`) takes the place of its two letters.
 
 <img alt="The snooze times, opened from a session's row" src="screenshots/snooze.png" width="740">
 
