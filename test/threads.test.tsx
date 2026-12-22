@@ -20,9 +20,9 @@ import { componentOf } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { waitFor } from "@testing-library/dom";
 import { Filed, FiledAt, SettledSessions, SnoozedSessions, SnoozedUntil, WorkingSessions } from "../contract.ts";
-import { Groups } from "../groups.tsx";
 import { useMarksForMenus } from "../marks-held.ts";
 import { INDEFINITE } from "../presets.ts";
+import { Threads } from "../threads.tsx";
 
 const pi = ids.workspace("pi");
 const busy = ids.workspace("busy");
@@ -66,7 +66,7 @@ function asking(session: WorkspaceId, raisedAt: number): StandIn {
 let page: PageStandIns;
 afterEach(() => page.close(context));
 
-async function groupsWith(serve: readonly StandIn[]): Promise<void> {
+async function threadsWith(serve: readonly StandIn[]): Promise<void> {
 	const session = { kind: SessionWorkspace.name };
 	page = await pageStandIns(
 		{
@@ -118,7 +118,7 @@ async function groupsWith(serve: readonly StandIn[]): Promise<void> {
 /** The groups with the marks held for their buttons, as the rail holds them. */
 function Rail({ model }: { readonly model: RailModel }) {
 	useMarksForMenus();
-	return <Groups model={model} />;
+	return <Threads model={model} />;
 }
 
 const marksSet = () =>
@@ -127,39 +127,39 @@ const marksSet = () =>
 		.filter(({ mark }) => mark !== undefined);
 
 const namesIn = (group: string) =>
-	[...document.querySelectorAll(`[data-session-group="${group}"] [data-row]`)].map((row) => row.textContent);
+	[...document.querySelectorAll(`[data-threads-group="${group}"] [data-row]`)].map((row) => row.textContent);
 
 it("moves a working session that asks something to the Inbox, and leaves the snoozed one asleep", async () => {
-	await groupsWith([asking(busy, SNOOZED_AT + 1)]);
+	await threadsWith([asking(busy, SNOOZED_AT + 1)]);
 	await waitFor(() => assert.deepEqual(namesIn("inbox"), ["Busy"]));
 	assert.deepEqual(namesIn("working"), []);
-	assert.ok(document.querySelector('[data-session-group="snoozed"]') !== null);
+	assert.ok(document.querySelector('[data-threads-group="snoozed"]') !== null);
 });
 
 it("shows the Inbox without a fold, and the groups from Working on together under theirs", async () => {
-	await groupsWith([]);
+	await threadsWith([]);
 	await waitFor(() => assert.deepEqual(namesIn("working"), ["Busy"]));
-	const folds = [...document.querySelectorAll("[data-session-group]:has(> [aria-expanded])")];
+	const folds = [...document.querySelectorAll("[data-threads-group]:has(> [aria-expanded])")];
 	assert.deepEqual(
-		folds.map((group) => group.getAttribute("data-session-group")),
+		folds.map((group) => group.getAttribute("data-threads-group")),
 		["working", "snoozed", "settled", "archived"],
 	);
 	assert.equal(new Set(folds.map((group) => group.parentElement)).size, 1);
-	const inbox = document.querySelector('[data-session-group="inbox"]');
+	const inbox = document.querySelector('[data-threads-group="inbox"]');
 	assert.equal(inbox?.getAttribute("aria-label"), "Inbox");
 	assert.notEqual(inbox?.parentElement, folds[0]?.parentElement);
 });
 
 it("counts the settled sessions while their group is folded", async () => {
-	await groupsWith([]);
-	const header = () => document.querySelector('[data-session-group="settled"] > [aria-expanded]');
+	await threadsWith([]);
+	const header = () => document.querySelector('[data-threads-group="settled"] > [aria-expanded]');
 	await waitFor(() => assert.equal(header()?.textContent, "Settled1"));
 	assert.equal(header()?.getAttribute("aria-expanded"), "false");
 	assert.deepEqual(namesIn("settled"), []);
 });
 
 it("wakes a snoozed session that asks something, and stores its return once", async () => {
-	await groupsWith([asking(asleep, SNOOZED_AT + 1)]);
+	await threadsWith([asking(asleep, SNOOZED_AT + 1)]);
 	await waitFor(() => assert.deepEqual(namesIn("inbox"), ["Asleep"]));
 	assert.deepEqual(namesIn("working"), ["Busy"]);
 	await waitFor(() => assert.equal(marksSet().length, 3));
@@ -172,10 +172,10 @@ it("wakes a snoozed session that asks something, and stores its return once", as
 });
 
 it("settles from the row's button, which a working session doesn't have", async () => {
-	await groupsWith([asking(asleep, SNOOZED_AT + 1)]);
+	await threadsWith([asking(asleep, SNOOZED_AT + 1)]);
 	await waitFor(() => assert.equal(marksSet().length, 3));
 	const button = (session: string, name: RegExp) =>
-		[...document.querySelectorAll(`[data-session-groups-row="${session}"] button`)].find((each) =>
+		[...document.querySelectorAll(`[data-threads-row="${session}"] button`)].find((each) =>
 			name.test(each.getAttribute("aria-label") ?? ""),
 		) as HTMLElement | undefined;
 	assert.equal(button(busy, /^Settle/), undefined);

@@ -72,7 +72,7 @@ export const SessionRow = memo(function SessionRow({
 	const run = (work: (ctx: Context) => Promise<void>) => void action.run(work);
 	return (
 		<SideNavigation.Item>
-			<div className={styles.row} data-session-groups-row={row.row}>
+			<div className={styles.row} data-threads-row={row.row}>
 				<div className={styles.main}>
 					<RailRowView model={model} row={railRow} />
 				</div>

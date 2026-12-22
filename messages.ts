@@ -1,11 +1,11 @@
 // The texts people read.
-import { sessionGroupsPlugin } from "./plugin.ts";
+import { threadsPlugin } from "./plugin.ts";
 
-export const messages = sessionGroupsPlugin.messages({
+export const messages = threadsPlugin.messages({
 	en: {
 		rail: "Sessions",
 		view: "Sidebar view",
-		groups: "Groups",
+		threads: "Threads",
 		tree: "Projects",
 		new: "New",
 		newMore: "More to make",

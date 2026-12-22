@@ -1,5 +1,6 @@
-// The rail's groups: Pinned and the Inbox at the top, the rest at the bottom. All are read while folded too, for the
-// counts on their headers; a list has no count of its own, so one with pages left shows how many it has read and a +.
+// The Threads tab's groups: Pinned and the Inbox at the top, the rest at the bottom. All are read while folded too, for
+// the counts on their headers; a list has no count of its own, so one with pages left shows how many it has read, and
+// a +.
 import { Button, SideNavigation, Text } from "@earendil-works/elanor-react";
 import {
 	type ArchivedRow,
@@ -39,24 +40,24 @@ import {
 } from "./contract.ts";
 import { giveBack } from "./filing.ts";
 import { filingOf, type Group, grouped, groupOf, nextWake, returnedAt, type Waiting } from "./grouping.ts";
-import styles from "./groups.module.css";
 import { messages } from "./messages.ts";
-import { sessionGroupsPlugin } from "./plugin.ts";
+import { threadsPlugin } from "./plugin.ts";
 import { type Machines, SessionRow, useMachineNames } from "./session-row.tsx";
+import styles from "./threads.module.css";
 import { useNow } from "./use-now.ts";
 import { useWaiting } from "./use-waiting.ts";
-import { sessionGroupsWeb } from "./web-plugin.ts";
+import { threadsWeb } from "./web-plugin.ts";
 
 type Row = SelectionRow<WorkspaceId>;
 type List<Of = Row> = PagedHold<Of>;
 type More = (ctx: Context) => Promise<unknown>;
 
 /** The lists' screen: the rail's own, so moving about in the app opens no new list. */
-export const SCREEN = { screen: sessionGroupsPlugin.id("rail") };
+export const SCREEN = { screen: threadsPlugin.id("rail") };
 const NO_READ = [] as const;
 
 /** The person's folds, kept on this device; `null`: as the group starts. */
-const Folds = sessionGroupsWeb.pageSlot<boolean | null>("fold", {
+const Folds = threadsWeb.pageSlot<boolean | null>("fold", {
 	initial: null,
 	stored: { version: 1, schema: nullable(bool()) },
 });
@@ -69,7 +70,7 @@ function moreOf(...lists: readonly List<unknown>[]): More | undefined {
 	return left.length === 0 ? undefined : (ctx) => Promise.all(left.map((more) => more(ctx)));
 }
 
-export function Groups({ model }: { readonly model: RailModel }) {
+export function Threads({ model }: { readonly model: RailModel }) {
 	const { t } = useWords();
 	const { root } = model;
 	const machines = useMachineNames(root);
@@ -105,7 +106,7 @@ export function Groups({ model }: { readonly model: RailModel }) {
 				)}
 			</div>
 			<div className={`${styles.groups} ${styles.places}`} data-coding-places={root}>
-				<section aria-label={t("inbox")} data-session-group="inbox">
+				<section aria-label={t("inbox")} data-threads-group="inbox">
 					<Rows {...shared} rows={groups.inbox} />
 					{groups.inbox.length === 0 && unfiled.kind === "ready" ? <Note text={t("inboxEmpty")} /> : null}
 					{moreInbox === undefined ? null : <MoreButton more={moreInbox} />}
@@ -185,7 +186,7 @@ function Fold({
 	const [chosen, setChosen] = usePageSlot(Folds, `${root} ${group}`);
 	const open = chosen ?? STARTS_OPEN.has(group);
 	return (
-		<section aria-labelledby={label} data-session-group={group}>
+		<section aria-labelledby={label} data-threads-group={group}>
 			<Button
 				aria-expanded={open}
 				className={styles.fold}
@@ -278,7 +279,7 @@ function ArchivedSession({ row }: { readonly row: ArchivedRow }) {
 		</>
 	);
 	return (
-		<li data-session-groups-archived={row.workspace}>
+		<li data-threads-archived={row.workspace}>
 			{move === undefined ? (
 				<span className={styles.archivedLine}>{line}</span>
 			) : (

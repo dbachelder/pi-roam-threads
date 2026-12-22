@@ -1,4 +1,4 @@
-// The coding app's rail with two tabs: the groups, and the project tree and whatever else plugins add to the rail.
+// The coding app's rail with two tabs: Threads, and the project tree and whatever else plugins add to the rail.
 // Replacing `RailView` replaces its "+ New" as well, so that is drawn here too.
 import { Button, Heading, IconButton, Stack, Tabs } from "@earendil-works/elanor-react";
 import { type KindName, oneOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -15,24 +15,24 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { CodingRailSection, RailModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { useCallback, useMemo, useState } from "react";
-import styles from "./groups.module.css";
-import { Groups } from "./groups.tsx";
 import { useLastProject } from "./last-project.ts";
 import { useMarksForMenus } from "./marks-held.ts";
 import { messages } from "./messages.ts";
 import { SnoozeSheet } from "./snooze-sheet.tsx";
-import { sessionGroupsWeb } from "./web-plugin.ts";
+import styles from "./threads.module.css";
+import { Threads } from "./threads.tsx";
+import { threadsWeb } from "./web-plugin.ts";
 
-const VIEWS = ["groups", "tree"] as const;
+const VIEWS = ["threads", "tree"] as const;
 type View = (typeof VIEWS)[number];
 
 /** The view the person chose on this device. */
-const Shown = sessionGroupsWeb.pageSlot<View>("view", {
-	initial: "groups",
+const Shown = threadsWeb.pageSlot<View>("view", {
+	initial: "threads",
 	stored: { version: 1, schema: oneOf(...VIEWS) },
 });
 
-export function SessionGroupsRail({ model }: { readonly model: RailModel }) {
+export function ThreadsRail({ model }: { readonly model: RailModel }) {
 	const { t } = useMessages(messages);
 	const [view, setView] = usePageSlot(Shown);
 	const { root, sections } = model;
@@ -64,8 +64,8 @@ export function SessionGroupsRail({ model }: { readonly model: RailModel }) {
 					tabIndex={-1}
 					value={view}
 				>
-					{view === "groups" ? (
-						<Groups model={model} />
+					{view === "threads" ? (
+						<Threads model={model} />
 					) : (
 						sections.map((section) =>
 							section.slot === "body" ? <Body key={section.part} model={model} section={section} /> : null,

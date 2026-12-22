@@ -13,13 +13,13 @@ import {
 } from "@earendil-works/pi-roam/v1/worker";
 import { HarnessPlugins, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { SessionPulls } from "./contract.ts";
-import { sessionGroupsPlugin } from "./plugin.ts";
+import { threadsPlugin } from "./plugin.ts";
 import { pullsNamed, pullsRun } from "./pulls.ts";
 
 const SHELLS: ReadonlySet<string> = new Set(["bash", "powershell"]);
 
 export default defineFacet((host) => {
-	contribute(host, sessionGroupsPlugin.id("agent"), (part) => {
+	contribute(host, threadsPlugin.id("agent"), (part) => {
 		const { session } = part.registry(WorkerRuntime).value;
 		const harness = part.registry(SessionHarness);
 		const tell = async (
@@ -35,7 +35,7 @@ export default defineFacet((host) => {
 		};
 		part.contribute(HarnessPlugins, [
 			defineExtension({
-				name: sessionGroupsPlugin.id("pulls"),
+				name: threadsPlugin.id("pulls"),
 				hooks: [
 					hook(ToolTask, {
 						afterTool: async (call, result, api, context) => {

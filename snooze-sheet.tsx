@@ -43,7 +43,7 @@ function Sheet({ asking }: { readonly asking: Asking }) {
 	};
 	return (
 		<RowSheet
-			data={{ "data-session-groups-snooze": asking.session }}
+			data={{ "data-threads-snooze": asking.session }}
 			Icon={ClockIcon}
 			line={t("snoozeUntil")}
 			onClose={() => ask(undefined)}

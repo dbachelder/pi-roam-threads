@@ -24,6 +24,6 @@ export function useMarksForMenus(): void {
 }
 
 export function heldMarks(): SetMark {
-	if (held === undefined) throw new Error("session-groups: the marks aren't held");
+	if (held === undefined) throw new Error("threads: the marks aren't held");
 	return held;
 }

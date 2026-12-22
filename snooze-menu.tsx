@@ -46,7 +46,7 @@ export function SnoozeMenu({
 			</Menu.Trigger>
 			<Menu.Portal>
 				<Menu.Positioner align="end" sideOffset={4}>
-					<Menu.Popup className={styles.popup} data-session-groups-presets="">
+					<Menu.Popup className={styles.popup} data-threads-presets="">
 						<TopChoices choose={choose} custom={custom} />
 					</Menu.Popup>
 				</Menu.Positioner>
@@ -96,7 +96,7 @@ function Submenu({ branch, choose }: Choose & { readonly branch: Branch }) {
 			</ContextMenu.SubmenuTrigger>
 			<Menu.Portal>
 				<Menu.Positioner align="start" alignOffset={-5} collisionPadding={8} sideOffset={2}>
-					<PlainMenu.Popup className={styles.popup} data-session-groups-submenu={branch.label}>
+					<PlainMenu.Popup className={styles.popup} data-threads-submenu={branch.label}>
 						<Choices choices={branch.choices} choose={choose} />
 					</PlainMenu.Popup>
 				</Menu.Positioner>

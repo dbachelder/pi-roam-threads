@@ -15,7 +15,7 @@ import { componentOf, type Target, ViewHostProvider } from "@earendil-works/pi-r
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { waitFor } from "@testing-library/dom";
 import { MadeSessions } from "../contract.ts";
-import { SessionGroupsRail } from "../rail.tsx";
+import { ThreadsRail } from "../rail.tsx";
 
 const pi = ids.workspace("pi");
 const shop = ids.workspace("shop");
@@ -103,7 +103,7 @@ function draw(takes: readonly WorkspaceId[]): void {
 	} as unknown as RailModel;
 	page.render(
 		<ViewHostProvider value={HOST}>
-			<SessionGroupsRail model={model} />
+			<ThreadsRail model={model} />
 		</ViewHostProvider>,
 	);
 }
