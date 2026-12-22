@@ -14,9 +14,10 @@ import {
 	usePageSlot,
 } from "@earendil-works/pi-roam/v1/web";
 import type { CodingRailSection, RailModel } from "@earendil-works/pi-roam/v1/web/coding";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import styles from "./groups.module.css";
 import { Groups } from "./groups.tsx";
+import { useLastProject } from "./last-project.ts";
 import { useMarksForMenus } from "./marks-held.ts";
 import { messages } from "./messages.ts";
 import { SnoozeSheet } from "./snooze-sheet.tsx";
@@ -93,22 +94,36 @@ function Body({ section, model }: { readonly section: CodingRailSection; readonl
 	);
 }
 
-/** "+ New": the start screen where the root makes sessions, else the add sheet, which its ⋯ opens anywhere. */
+/**
+ * "+ New": the start screen, at the project of the person's last session or else at the root; where neither makes
+ * sessions, the add sheet, which its ⋯ opens anywhere.
+ */
 function New({ model }: { readonly model: RailModel }) {
 	const { t } = useMessages(messages);
 	const { root } = model;
 	const links = useLinks();
 	const answer = model.source.useFacts(root);
 	const facts = answer.kind === "ready" ? answer.value : undefined;
+	const last = useLastProject(root);
+	const lastAnswer = model.source.useFacts(last);
+	const lastFacts = lastAnswer.kind === "ready" ? lastAnswer.value : undefined;
 	const [adding, setAdding] = useState(false);
-	const instead = useMemo(() => {
-		// The start screen has no public link: `~new/<place>` is the coding app's own address for it.
-		const start = (place: WorkspaceId) =>
-			links.open({ kind: "workspace", workspace: root }, { kind: "piece", piece: ["~new", place] });
-		return new Map<KindName, (place: WorkspaceId) => void>([[SessionWorkspace.name, start]]);
-	}, [links, root]);
+	// The start screen has no public link: `~new/<place>` is the coding app's own address for it.
+	const start = useCallback(
+		(place: WorkspaceId) =>
+			links.open({ kind: "workspace", workspace: root }, { kind: "piece", piece: ["~new", place] }),
+		[links, root],
+	);
+	const instead = useMemo(
+		() => new Map<KindName, (place: WorkspaceId) => void>([[SessionWorkspace.name, start]]),
+		[start],
+	);
 	if (!model.offersAny(facts)) return null;
-	const start = facts?.makes.includes(SessionWorkspace.name) ? instead.get(SessionWorkspace.name) : undefined;
+	const startsAt = lastFacts?.makes.includes(SessionWorkspace.name)
+		? last
+		: facts?.makes.includes(SessionWorkspace.name)
+			? root
+			: undefined;
 	return (
 		<Stack align="center" className={styles.new} direction="row">
 			<Button
@@ -116,7 +131,7 @@ function New({ model }: { readonly model: RailModel }) {
 				data-coding-new=""
 				hierarchy="tertiary"
 				iconStart={<AddIcon />}
-				onClick={() => (start === undefined ? setAdding(true) : start(root))}
+				onClick={() => (startsAt === undefined ? setAdding(true) : start(startsAt))}
 			>
 				{t("new")}
 			</Button>

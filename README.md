@@ -47,6 +47,12 @@ A snooze lasts 30 minutes, an hour, until tomorrow or next Monday at 9:00, or un
 - Settle isn't offered while a session works.
 - The groups are your own: other people in a shared workspace don't see them. They follow you across devices.
 
+## New
+
+New opens the start screen in the project of the last session you created. Sessions your agents created don't count, nor
+do archived ones. It opens without a project if that session had none, or if you can't start sessions there any more.
+The collapsed sidebar's New and the command menu's are Pi Roam's own and don't do this.
+
 ## Pull requests
 
 <img alt="A session's four pull requests, listed beside its row" src="screenshots/pull-requests.png" width="685">
