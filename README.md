@@ -5,15 +5,17 @@ agents. It is modeled after [T3 Code](https://t3.codes)'s sidebar. The Threads t
 Projects tab the project tree.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="screenshots/sidebar-light.png">
-  <img alt="The sidebar: the Inbox at the top, Snoozed, Settled and Archived at the bottom" src="screenshots/sidebar-dark.png" width="304">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/dbachelder/pi-roam-threads/main/screenshots/sidebar-light.png">
+  <img alt="The sidebar: the Inbox at the top, Snoozed, Settled and Archived at the bottom" src="https://raw.githubusercontent.com/dbachelder/pi-roam-threads/main/screenshots/sidebar-dark.png" width="304">
 </picture>
 
 ## Install
 
 ```sh
-pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
+pi-roam plugin install npm:@dbachelder/pi-roam-threads
 ```
+
+Or from git: `pi-roam plugin install git:github.com/dbachelder/pi-roam-threads`.
 
 Built and tested against Pi Roam 1.11.0; it needs that version or a newer 1.x.
 
@@ -42,7 +44,7 @@ Snooze and Settle, or the way back from either. Everything else is in its right-
 A machine whose name starts with an emoji (`🚀 workstation`) shows that emoji instead of the laptop or server icon. A
 project's (`🛍️ web-shop`) takes the place of its two letters.
 
-<img alt="The snooze times, opened from a session's row" src="screenshots/snooze.png" width="740">
+<img alt="The snooze times, opened from a session's row" src="https://raw.githubusercontent.com/dbachelder/pi-roam-threads/main/screenshots/snooze.png" width="740">
 
 A snooze lasts 30 minutes, an hour, until tomorrow or next Monday at 9:00, or until you wake it. **In** drills down to
 1–24 hours or 1–14 days, **Another day** to an hour on one of the next 14 days, and **Custom…** takes any date and time.
@@ -60,7 +62,7 @@ The collapsed sidebar's New and the command menu's are Pi Roam's own and don't d
 
 ## Pull requests
 
-<img alt="A session's four pull requests, listed beside its row" src="screenshots/pull-requests.png" width="685">
+<img alt="A session's four pull requests, listed beside its row" src="https://raw.githubusercontent.com/dbachelder/pi-roam-threads/main/screenshots/pull-requests.png" width="685">
 
 A session gets a pull request when one of its agents opens or acts on it with `gh pr` (by its address), or when a person
 sends its link. A list or a `gh pr view` doesn't count, and neither does one made on github.com or before this version.
