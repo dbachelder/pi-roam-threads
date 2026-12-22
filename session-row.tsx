@@ -24,6 +24,7 @@ import { askAfterMenu } from "./asking.ts";
 import { giveBack, settle, snooze } from "./filing.ts";
 import { filingOf, type Group } from "./grouping.ts";
 import { ClockIcon, LaptopIcon, ServerIcon } from "./icons.tsx";
+import { leadingEmoji } from "./machine-emoji.ts";
 import { heldMarks } from "./marks-held.ts";
 import { messages } from "./messages.ts";
 import { endOf, wakeLabel } from "./presets.ts";
@@ -209,7 +210,7 @@ function Place({
 		<>
 			{location === null || machine === undefined ? null : (
 				<span aria-label={machine} className={styles.machine} role="img" title={machine}>
-					{machines.here.has(location.machine) ? <LaptopIcon /> : <ServerIcon />}
+					{leadingEmoji(machine) ?? (machines.here.has(location.machine) ? <LaptopIcon /> : <ServerIcon />)}
 				</span>
 			)}
 			{project === undefined ? null : (

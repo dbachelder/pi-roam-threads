@@ -115,6 +115,8 @@
 
 .machine {
 	display: inline-flex;
+	flex: none;
+	line-height: 1;
 	color: var(--semantic-color-icon-secondary);
 }
 
