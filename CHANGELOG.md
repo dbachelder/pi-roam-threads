@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Added
+
+- A machine whose name starts with an emoji shows it on its sessions' rows instead of the laptop or server icon.
+
 ## [0.4.0]
 
 ### Changed
