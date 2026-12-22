@@ -1,3 +1,9 @@
+## [0.5.1]
+
+### Added
+
+- The plugin is on npm as `@dbachelder/pi-roam-threads`. Installs from git keep working.
+
 ## [0.5.0]
 
 ### Added

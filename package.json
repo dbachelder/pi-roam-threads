@@ -1,8 +1,33 @@
 {
-	"name": "dbachelder-threads",
-	"version": "0.5.0",
+	"name": "@dbachelder/pi-roam-threads",
+	"version": "0.5.1",
+	"description": "A Pi Roam sidebar that groups sessions into Inbox, Working, Snoozed, Settled and Archived.",
+	"keywords": [
+		"pi-roam",
+		"pi-roam-plugin",
+		"pi",
+		"sidebar",
+		"inbox"
+	],
+	"author": "Dan Bachelder",
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/dbachelder/pi-roam-threads.git"
+	},
+	"homepage": "https://github.com/dbachelder/pi-roam-threads#readme",
+	"bugs": "https://github.com/dbachelder/pi-roam-threads/issues",
 	"type": "module",
+	"files": [
+		"*.ts",
+		"*.tsx",
+		"*.css",
+		"plugin.json",
+		"CHANGELOG.md"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"exports": {
 		"./contract": "./contract.ts"
 	},
