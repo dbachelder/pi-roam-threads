@@ -113,10 +113,14 @@
 	font-weight: 400;
 }
 
-.machine {
+.machine,
+.emoji {
 	display: inline-flex;
 	flex: none;
 	line-height: 1;
+}
+
+.machine {
 	color: var(--semantic-color-icon-secondary);
 }
 

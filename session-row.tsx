@@ -24,7 +24,7 @@ import { askAfterMenu } from "./asking.ts";
 import { giveBack, settle, snooze } from "./filing.ts";
 import { filingOf, type Group } from "./grouping.ts";
 import { ClockIcon, LaptopIcon, ServerIcon } from "./icons.tsx";
-import { leadingEmoji } from "./machine-emoji.ts";
+import { leadingEmoji } from "./leading-emoji.ts";
 import { heldMarks } from "./marks-held.ts";
 import { messages } from "./messages.ts";
 import { endOf, wakeLabel } from "./presets.ts";
@@ -205,21 +205,26 @@ function Place({
 	const folder = location?.folder.split(/[/\\]/).findLast((part) => part !== "");
 	const own = folder === undefined || folder === row.row ? undefined : folder;
 	const project = row.parent === model.root ? own : parent.kind === "ready" ? parent.value : undefined;
+	const lead = project === undefined ? undefined : leadingEmoji(project);
 	const machine = location === null ? undefined : (machines.names.get(location.machine) ?? t("otherMachine"));
 	return (
 		<>
 			{location === null || machine === undefined ? null : (
 				<span aria-label={machine} className={styles.machine} role="img" title={machine}>
-					{leadingEmoji(machine) ?? (machines.here.has(location.machine) ? <LaptopIcon /> : <ServerIcon />)}
+					{leadingEmoji(machine)?.emoji ?? (machines.here.has(location.machine) ? <LaptopIcon /> : <ServerIcon />)}
 				</span>
 			)}
-			{project === undefined ? null : (
+			{project === undefined ? null : lead !== undefined ? (
+				<span aria-hidden className={styles.emoji}>
+					{lead.emoji}
+				</span>
+			) : (
 				<span aria-hidden className={styles.badge} style={{ "--project-hue": hue(project) } as CSSProperties}>
 					{initials(project)}
 				</span>
 			)}
 			<span className={styles.project} title={location?.folder}>
-				{project ?? (row.parent === model.root && where.kind === "ready" ? t("noProject") : "")}
+				{lead?.rest ?? project ?? (row.parent === model.root && where.kind === "ready" ? t("noProject") : "")}
 			</span>
 		</>
 	);
