@@ -88,3 +88,7 @@ npm run check
 npm test
 npm run test:page
 ```
+
+## License
+
+[MIT](LICENSE)

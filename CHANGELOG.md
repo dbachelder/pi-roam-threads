@@ -1,9 +1,10 @@
-## [Unreleased]
+## [0.5.0]
 
 ### Added
 
 - A machine whose name starts with an emoji shows it on its sessions' rows instead of the laptop or server icon.
 - A project whose name starts with an emoji shows it instead of its two letters.
+- The MIT license.
 
 ## [0.4.0]
 
