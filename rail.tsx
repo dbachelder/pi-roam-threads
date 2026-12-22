@@ -35,14 +35,16 @@ export function SessionGroupsRail({ model }: { readonly model: RailModel }) {
 	const { t } = useMessages(messages);
 	const [view, setView] = usePageSlot(Shown);
 	const { root, sections } = model;
+	const [first, ...others] = sections
+		.filter(({ slot }) => slot === "header")
+		.map(({ part, component: Section }) => <Section key={part} model={model} root={root} />);
 	useMarksForMenus();
 	return (
 		<nav aria-label={t("rail")} className={styles.rail} data-coding-rail={root}>
-			<Stack align="stretch" className={styles.actions} data-coding-rail-actions="">
+			<Stack align="stretch" className={styles.actions} data-coding-rail-actions="" direction="row">
+				{first}
 				<New model={model} />
-				{sections.map(({ part, slot, component: Section }) =>
-					slot === "header" ? <Section key={part} model={model} root={root} /> : null,
-				)}
+				{others}
 			</Stack>
 			<SegmentedControl.Root<View>
 				aria-label={t("view")}
@@ -59,7 +61,7 @@ export function SessionGroupsRail({ model }: { readonly model: RailModel }) {
 					</SegmentedControl.Item>
 				))}
 			</SegmentedControl.Root>
-			<Stack align="stretch" data-coding-browse="" gap="small">
+			<Stack align="stretch" className={styles.browse} data-coding-browse="" gap="small">
 				{view === "groups" ? (
 					<Groups model={model} />
 				) : (

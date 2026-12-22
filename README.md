@@ -5,7 +5,7 @@ agents. It is modeled after [T3 Code](https://t3.codes)'s sidebar. A switch at t
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="screenshots/sidebar-light.png">
-  <img alt="The sidebar with its Inbox, Working, Snoozed, Settled and Archived groups" src="screenshots/sidebar-dark.png" width="304">
+  <img alt="The sidebar: the Inbox at the top, Snoozed, Settled and Archived at the bottom" src="screenshots/sidebar-dark.png" width="304">
 </picture>
 
 ## Install
@@ -22,11 +22,13 @@ work on.
 | Group | What is in it |
 | --- | --- |
 | Pinned | Sessions you pinned; the same pins as the project tree's. Shown while there are any. |
-| Inbox | Everything waiting for you: finished, failed, or asking you something. |
+| Inbox | Everything waiting for you: finished, failed, or asking you something. It has no header and is always open. |
 | Working | Sessions with a run going. |
 | Snoozed | Sessions put away until a time, or until you wake them. |
 | Settled | Sessions you are done with. |
 | Archived | Archived sessions, with Restore. |
+
+Pinned and the Inbox are at the top of the sidebar, the other groups at its bottom. Each group but the Inbox folds.
 
 A row shows the session's name and status, then its machine, project and pull requests. Under a pointer it offers
 Snooze and Settle, or the way back from either. Everything else is in its right-click menu; without a pointer, under ⋯.

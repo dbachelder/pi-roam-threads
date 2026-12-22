@@ -9,7 +9,37 @@
 	--rail-group-gap: calc(var(--semantic-dimension-space-gap-small) + var(--semantic-dimension-space-gap-x-small));
 }
 
+/* The rail is at least as tall as its scroller, so the bottom groups have a bottom to stand at. The sidebar's scroller
+ * holds the rail in a box of its own, the phone's drawer holds it directly. */
+:has(> .rail) {
+	display: flex;
+	flex-direction: column;
+}
+
+:has(> .rail):not([data-coding-rail-scroll]) {
+	min-block-size: 100%;
+}
+
+.rail,
+.browse,
+.places {
+	flex: 1 0 auto;
+}
+
+.bottom {
+	margin-block-start: auto;
+	padding-block-end: var(--semantic-dimension-space-gap-small);
+}
+
+/* The Inbox has no header to end Pinned. */
+.groups:not(:empty) + .places {
+	margin-block-start: var(--rail-group-gap);
+}
+
+/* Search takes the line's room, New and its ⋯ only their own at its end; what other plugins add to the header gets a
+ * line each below. */
 .actions {
+	flex-wrap: wrap;
 	gap: 0;
 	--semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
 	--semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
@@ -19,6 +49,15 @@
 .section:empty,
 .groups:empty {
 	display: none;
+}
+
+.actions > * {
+	flex: 1 1 100%;
+	min-inline-size: 0;
+}
+
+.actions > :first-child {
+	flex: 1 1 0;
 }
 
 .chevron > svg {
@@ -41,12 +80,14 @@
 }
 
 .new {
+	flex: none;
 	gap: 0;
 	padding-inline-end: var(--rail-row-end);
 }
 
-.newButton {
-	flex: 1;
+.new .newButton {
+	flex: none;
+	padding-inline: var(--rail-row-end);
 }
 
 .views {
@@ -87,16 +128,16 @@
 	--semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
+/* A step larger and brighter than the sessions' names below it. */
 .fold {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
+	color: color-mix(in oklab, var(--semantic-color-text-secondary), var(--semantic-color-text-primary));
+	font: var(--semantic-typography-ui-label);
 }
 
-.title {
-	font-weight: var(--semantic-font-weight-ui-emphasis);
-}
-
+/* At the line's end, beside the arrow. */
 .count {
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-secondary);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -106,6 +147,10 @@
 	inline-size: var(--semantic-dimension-size-icon);
 	block-size: var(--semantic-dimension-size-icon);
 	transition: rotate var(--semantic-transition-movement-disclosure);
+}
+
+.count + .chevron {
+	margin-inline-start: 0;
 }
 
 [aria-expanded="false"] .chevron {
@@ -148,5 +193,10 @@
 	.archivedLine,
 	.actions [data-icon-start] {
 		min-block-size: var(--semantic-dimension-size-large);
+	}
+
+	/* The names are larger here too. */
+	.fold {
+		font-size: var(--semantic-typography-ui-lead-font-size);
 	}
 }

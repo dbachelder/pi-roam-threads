@@ -1,5 +1,5 @@
-// The rail's groups: Pinned, Inbox, Working and Snoozed over pooled lists, then Settled and Archived, each read only
-// while open.
+// The rail's groups: Pinned and the Inbox at the top, the rest at the bottom. All are read while folded too, for the
+// counts on their headers; a list has no count of its own, so one with pages left shows how many it has read and a +.
 import { Button, SideNavigation, Text } from "@earendil-works/elanor-react";
 import {
 	type ArchivedRow,
@@ -48,7 +48,7 @@ import { useWaiting } from "./use-waiting.ts";
 import { sessionGroupsWeb } from "./web-plugin.ts";
 
 type Row = SelectionRow<WorkspaceId>;
-type List = PagedHold<Row>;
+type List<Of = Row> = PagedHold<Of>;
 type More = (ctx: Context) => Promise<unknown>;
 
 /** The lists' screen: the rail's own, so moving about in the app opens no new list. */
@@ -61,10 +61,10 @@ const Folds = sessionGroupsWeb.pageSlot<boolean | null>("fold", {
 	stored: { version: 1, schema: nullable(bool()) },
 });
 
-const rowsOf = (list: List): readonly Row[] => (list.kind === "ready" ? list.rows : []);
+const rowsOf = <Of,>(list: List<Of>): readonly Of[] => (list.kind === "ready" ? list.rows : []);
 
 /** Loads the next page of each of `lists` that has one; `undefined`: none has. */
-function moreOf(...lists: readonly List[]): More | undefined {
+function moreOf(...lists: readonly List<unknown>[]): More | undefined {
 	const left = lists.flatMap((list) => (list.kind === "ready" && list.moreAfter ? [list.more] : []));
 	return left.length === 0 ? undefined : (ctx) => Promise.all(left.map((more) => more(ctx)));
 }
@@ -80,6 +80,8 @@ export function Groups({ model }: { readonly model: RailModel }) {
 	const pinned = useSelection(PinnedSessions, options);
 	const working = useSelection(WorkingSessions, options);
 	const snoozed = useSelection(SnoozedSessions, options);
+	const settled = useSelection(SettledSessions, options);
+	const archived = useArchived(root, SCREEN);
 	const waiting = useWaiting();
 	const lists = [unfiled, returned, revived, pinned, working, snoozed];
 	const rows = lists.flatMap(rowsOf);
@@ -89,6 +91,9 @@ export function Groups({ model }: { readonly model: RailModel }) {
 	if (unfiled.kind === "unavailable") return <NotAvailable />;
 	const failed = lists.find((list) => list.kind === "failed");
 	const shared = { model, now, waiting, machines };
+	const moreInbox = moreOf(unfiled, returned, revived);
+	const settledRows = grouped(rowsOf(settled), waiting, now).settled;
+	const archivedRows = rowsOf(archived).filter((row) => row.kind === SessionWorkspace.name);
 	return (
 		<>
 			<ErrorLine text={failed?.kind === "failed" ? failed.error : undefined} />
@@ -99,27 +104,38 @@ export function Groups({ model }: { readonly model: RailModel }) {
 					</Fold>
 				)}
 			</div>
-			<div className={styles.groups} data-coding-places={root}>
-				<Fold count={groups.inbox.length} group="inbox" more={moreOf(unfiled, returned, revived)} root={root}>
+			<div className={`${styles.groups} ${styles.places}`} data-coding-places={root}>
+				<section aria-label={t("inbox")} data-session-group="inbox">
 					<Rows {...shared} rows={groups.inbox} />
 					{groups.inbox.length === 0 && unfiled.kind === "ready" ? <Note text={t("inboxEmpty")} /> : null}
-				</Fold>
-				{groups.working.length === 0 ? null : (
-					<Fold count={groups.working.length} group="working" more={moreOf(working)} root={root}>
-						<Rows {...shared} rows={groups.working} />
+					{moreInbox === undefined ? null : <MoreButton more={moreInbox} />}
+				</section>
+				<div className={`${styles.groups} ${styles.bottom}`}>
+					{groups.working.length === 0 ? null : (
+						<Fold count={groups.working.length} group="working" more={moreOf(working)} root={root}>
+							<Rows {...shared} rows={groups.working} />
+						</Fold>
+					)}
+					{groups.snoozed.length === 0 ? null : (
+						<Fold count={groups.snoozed.length} group="snoozed" more={moreOf(snoozed)} root={root}>
+							<Rows {...shared} rows={groups.snoozed} />
+						</Fold>
+					)}
+					<Fold count={settledRows.length} group="settled" more={moreOf(settled)} root={root}>
+						<Listed empty={t("settledEmpty")} list={settled} none={settledRows.length === 0}>
+							<Rows {...shared} rows={settledRows} />
+						</Listed>
 					</Fold>
-				)}
-				{groups.snoozed.length === 0 ? null : (
-					<Fold count={groups.snoozed.length} group="snoozed" more={moreOf(snoozed)} root={root}>
-						<Rows {...shared} rows={groups.snoozed} />
+					<Fold count={archivedRows.length} group="archived" more={moreOf(archived)} root={root}>
+						<Listed empty={t("archivedEmpty")} list={archived} none={archivedRows.length === 0}>
+							<ul className={styles.archived}>
+								{archivedRows.map((row) => (
+									<ArchivedSession key={row.workspace} row={row} />
+								))}
+							</ul>
+						</Listed>
 					</Fold>
-				)}
-				<Fold group="settled" root={root}>
-					<Settled {...shared} />
-				</Fold>
-				<Fold group="archived" root={root}>
-					<Archived root={root} />
-				</Fold>
+				</div>
 			</div>
 		</>
 	);
@@ -145,7 +161,10 @@ function useReturns(rows: readonly Row[], waiting: Waiting, now: number): void {
 	}, [marks, overlap, rows, waiting, now]);
 }
 
-const STARTS_OPEN: ReadonlySet<Group | "archived"> = new Set(["pinned", "inbox", "working"]);
+/** The groups under a fold; the Inbox has none. */
+type Folded = Exclude<Group, "inbox"> | "archived";
+
+const STARTS_OPEN: ReadonlySet<Folded> = new Set(["pinned", "working"]);
 
 /** A group under its fold: its name, how many it shows, and More below its rows. */
 function Fold({
@@ -156,7 +175,7 @@ function Fold({
 	children,
 }: {
 	readonly root: WorkspaceId;
-	readonly group: Group | "archived";
+	readonly group: Folded;
 	readonly count?: number;
 	readonly more?: More | undefined;
 	readonly children: ReactNode;
@@ -174,9 +193,7 @@ function Fold({
 				onClick={() => setChosen(!open)}
 				{...(group === "archived" ? { "data-coding-archive-fold": "" } : {})}
 			>
-				<span className={styles.title} id={label}>
-					{t(group)}
-				</span>
+				<span id={label}>{t(group)}</span>
 				{count === undefined || count === 0 ? null : (
 					<span className={styles.count}>{more === undefined ? count : `${count}+`}</span>
 				)}
@@ -228,42 +245,22 @@ function Rows({ rows, now, waiting, ...shared }: RowsProps & { readonly rows: re
 	);
 }
 
-function Settled(props: RowsProps) {
-	const { t } = useWords();
-	const list = useSelection(SettledSessions, { workspace: props.model.root, ...SCREEN });
+/** A list's rows, or why there are none; `none`: none of those read belong to the group. */
+function Listed({
+	list,
+	none,
+	empty,
+	children,
+}: {
+	readonly list: List<unknown>;
+	readonly none: boolean;
+	readonly empty: string;
+	readonly children: ReactNode;
+}) {
 	if (list.kind === "loading") return null;
 	if (list.kind === "unavailable") return <NotAvailable />;
 	if (list.kind === "failed") return <ErrorLine text={list.error} />;
-	const { settled } = grouped(list.rows, props.waiting, props.now);
-	const more = moreOf(list);
-	return (
-		<>
-			<Rows {...props} rows={settled} />
-			{settled.length === 0 && more === undefined ? <Note text={t("settledEmpty")} /> : null}
-			{more === undefined ? null : <MoreButton more={more} />}
-		</>
-	);
-}
-
-/** The archived sessions; the project tree's Archive has the places too. */
-function Archived({ root }: { readonly root: WorkspaceId }) {
-	const { t } = useWords();
-	const list = useArchived(root, SCREEN);
-	if (list.kind === "loading") return null;
-	if (list.kind === "unavailable") return <NotAvailable />;
-	if (list.kind === "failed") return <ErrorLine text={list.error} />;
-	const sessions = list.rows.filter((row) => row.kind === SessionWorkspace.name);
-	return (
-		<>
-			<ul className={styles.archived}>
-				{sessions.map((row) => (
-					<ArchivedSession key={row.workspace} row={row} />
-				))}
-			</ul>
-			{sessions.length === 0 && !list.moreAfter ? <Note text={t("archivedEmpty")} /> : null}
-			{list.moreAfter ? <MoreButton more={list.more} /> : null}
-		</>
-	);
+	return none && !list.moreAfter ? <Note text={empty} /> : children;
 }
 
 /** An archived session can't be opened: a press restores it first. Plain text where its place gives no Move. */
