@@ -19,7 +19,7 @@ import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/p
 import { componentOf } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { waitFor } from "@testing-library/dom";
-import { Filed, FiledAt, SnoozedSessions, SnoozedUntil, WorkingSessions } from "../contract.ts";
+import { Filed, FiledAt, SettledSessions, SnoozedSessions, SnoozedUntil, WorkingSessions } from "../contract.ts";
 import { Groups } from "../groups.tsx";
 import { useMarksForMenus } from "../marks-held.ts";
 import { INDEFINITE } from "../presets.ts";
@@ -27,6 +27,7 @@ import { INDEFINITE } from "../presets.ts";
 const pi = ids.workspace("pi");
 const busy = ids.workspace("busy");
 const asleep = ids.workspace("asleep");
+const done = ids.workspace("done");
 const SNOOZED_AT = 1000;
 
 /** The person's request inbox: one open request of `session`, raised at `raisedAt`. */
@@ -87,11 +88,19 @@ async function groupsWith(serve: readonly StandIn[]): Promise<void> {
 						facts: { touchedAt: 500 as EpochMs },
 						marks: { [Filed.name]: "snoozed", [FiledAt.name]: SNOOZED_AT, [SnoozedUntil.name]: INDEFINITE },
 					},
+					{
+						...session,
+						workspace: done,
+						name: "Done",
+						facts: { touchedAt: 500 as EpochMs },
+						marks: { [Filed.name]: "settled", [FiledAt.name]: SNOOZED_AT },
+					},
 				],
 			},
 			selections: [
 				{ selection: WorkingSessions, workspace: pi, rows: [busy] },
 				{ selection: SnoozedSessions, workspace: pi, rows: [asleep] },
+				{ selection: SettledSessions, workspace: pi, rows: [done] },
 			],
 			serve,
 			answers: () => null,
@@ -125,6 +134,28 @@ it("moves a working session that asks something to the Inbox, and leaves the sno
 	await waitFor(() => assert.deepEqual(namesIn("inbox"), ["Busy"]));
 	assert.deepEqual(namesIn("working"), []);
 	assert.ok(document.querySelector('[data-session-group="snoozed"]') !== null);
+});
+
+it("shows the Inbox without a fold, and the groups from Working on together under theirs", async () => {
+	await groupsWith([]);
+	await waitFor(() => assert.deepEqual(namesIn("working"), ["Busy"]));
+	const folds = [...document.querySelectorAll("[data-session-group]:has(> [aria-expanded])")];
+	assert.deepEqual(
+		folds.map((group) => group.getAttribute("data-session-group")),
+		["working", "snoozed", "settled", "archived"],
+	);
+	assert.equal(new Set(folds.map((group) => group.parentElement)).size, 1);
+	const inbox = document.querySelector('[data-session-group="inbox"]');
+	assert.equal(inbox?.getAttribute("aria-label"), "Inbox");
+	assert.notEqual(inbox?.parentElement, folds[0]?.parentElement);
+});
+
+it("counts the settled sessions while their group is folded", async () => {
+	await groupsWith([]);
+	const header = () => document.querySelector('[data-session-group="settled"] > [aria-expanded]');
+	await waitFor(() => assert.equal(header()?.textContent, "Settled1"));
+	assert.equal(header()?.getAttribute("aria-expanded"), "false");
+	assert.deepEqual(namesIn("settled"), []);
 });
 
 it("wakes a snoozed session that asks something, and stores its return once", async () => {

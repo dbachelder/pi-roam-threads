@@ -8,6 +8,11 @@
 
 - The quick snooze times are T3 Code's: 30 minutes, 1 hour, tomorrow, next week and indefinitely. In 3 hours and This
   evening are gone.
+- Working, Snoozed, Settled and Archived are at the bottom of the sidebar.
+- The Inbox has no header and doesn't fold.
+- The groups' headers are larger and brighter than the sessions' names, their counts at the line's end.
+- Settled and Archived show their counts too, folded or not.
+- Search and New share a line.
 
 ### Fixed
 
