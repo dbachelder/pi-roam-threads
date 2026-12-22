@@ -1,0 +1,72 @@
+# Session groups
+
+A [Pi Roam](https://pi.dev/roam) plugin that groups the sidebar's sessions by what they need from you: an inbox for your
+agents. It is modeled after [T3 Code](https://t3.codes)'s sidebar. A switch at the top goes back to the project tree.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="screenshots/sidebar-light.png">
+  <img alt="The sidebar with its Inbox, Working, Snoozed, Settled and Archived groups" src="screenshots/sidebar-dark.png" width="304">
+</picture>
+
+## Install
+
+```sh
+pi-roam plugin install git:github.com/dbachelder/pi-roam-inbox
+```
+
+Pull request titles and states need the [GitHub CLI](https://cli.github.com), signed in on the machines your sessions
+work on.
+
+## Groups
+
+| Group | What is in it |
+| --- | --- |
+| Pinned | Sessions you pinned; the same pins as the project tree's. Shown while there are any. |
+| Inbox | Everything waiting for you: finished, failed, or asking you something. |
+| Working | Sessions with a run going. |
+| Snoozed | Sessions put away until a time, or until you wake them. |
+| Settled | Sessions you are done with. |
+| Archived | Archived sessions, with Restore. |
+
+A row shows the session's name and status, then its machine, project and pull requests. Under a pointer it offers
+Snooze and Settle, or the way back from either. Everything else is in its right-click menu; without a pointer, under ⋯.
+
+<img alt="The snooze times, opened from a session's row" src="screenshots/snooze.png" width="455">
+
+- A snoozed session comes back early if it fails or asks you something. A finished answer doesn't wake it.
+- A settled session comes back when it gets a new message. Settling also unpins.
+- Settle isn't offered while a session works.
+- The groups are your own: other people in a shared workspace don't see them. They follow you across devices.
+
+## Pull requests
+
+<img alt="A session's four pull requests, listed beside its row" src="screenshots/pull-requests.png" width="685">
+
+A session gets a pull request when one of its agents opens or acts on it with `gh pr` (by its address), or when a person
+sends its link. A list or a `gh pr view` doesn't count, and neither does one made on github.com or before this version.
+The title and state come from the GitHub CLI, signed in on the machine the session works on. While the sidebar shows an
+open one it is read again every 5 minutes, and at once after the session's own `gh pr merge` and the like.
+
+## Differences from T3 Code
+
+Not here: pull requests found from the checked-out branch, manual order, thread groups, automatic settling and custom
+snooze times. This plugin is a separate project, not made by or affiliated with the T3 Code team.
+
+## How it works
+
+Each session carries four private marks of yours (`contract.ts`). The server selects rows by them; `grouping.ts` decides
+the group on the page, which knows the time and your open requests. When a snooze ends, an open page stores the return.
+
+Pull requests take three parts: `worker.ts` finds them in what the agents run (`pulls.ts` has the rules),
+`pulls-server.ts` stores them and asks `gh`, `pull-links.tsx` shows them. A row's first line is Pi Roam's own
+`RailRowView`; `session-row.module.css` depends on that view's markup, so look at it after a Pi Roam update.
+
+## Develop
+
+```sh
+npm install --ignore-scripts
+npm run format
+npm run check
+npm test
+npm run test:page
+```

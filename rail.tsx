@@ -1,0 +1,144 @@
+// The coding app's rail with a switch: the groups, or the project tree and whatever else plugins add to the rail.
+// Replacing `RailView` replaces its "+ New" as well, so that is drawn here too.
+import { Button, Heading, IconButton, SegmentedControl, Stack } from "@earendil-works/elanor-react";
+import { type KindName, oneOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	AddIcon,
+	AddThing,
+	Menu,
+	MoreHorizIcon,
+	useLinks,
+	useMessages,
+	useMessageText,
+	usePageSlot,
+} from "@earendil-works/pi-roam/v1/web";
+import type { CodingRailSection, RailModel } from "@earendil-works/pi-roam/v1/web/coding";
+import { useMemo, useState } from "react";
+import styles from "./groups.module.css";
+import { Groups } from "./groups.tsx";
+import { useMarksForMenus } from "./marks-held.ts";
+import { messages } from "./messages.ts";
+import { SnoozeSheet } from "./snooze-sheet.tsx";
+import { sessionGroupsWeb } from "./web-plugin.ts";
+
+const VIEWS = ["groups", "tree"] as const;
+type View = (typeof VIEWS)[number];
+
+/** The view the person chose on this device. */
+const Shown = sessionGroupsWeb.pageSlot<View>("view", {
+	initial: "groups",
+	stored: { version: 1, schema: oneOf(...VIEWS) },
+});
+
+export function SessionGroupsRail({ model }: { readonly model: RailModel }) {
+	const { t } = useMessages(messages);
+	const [view, setView] = usePageSlot(Shown);
+	const { root, sections } = model;
+	useMarksForMenus();
+	return (
+		<nav aria-label={t("rail")} className={styles.rail} data-coding-rail={root}>
+			<Stack align="stretch" className={styles.actions} data-coding-rail-actions="">
+				<New model={model} />
+				{sections.map(({ part, slot, component: Section }) =>
+					slot === "header" ? <Section key={part} model={model} root={root} /> : null,
+				)}
+			</Stack>
+			<SegmentedControl.Root<View>
+				aria-label={t("view")}
+				className={styles.views}
+				density="compact"
+				onValueChange={([next]) => {
+					if (next !== undefined) setView(next);
+				}}
+				value={[view]}
+			>
+				{VIEWS.map((each) => (
+					<SegmentedControl.Item key={each} value={each}>
+						{t(each)}
+					</SegmentedControl.Item>
+				))}
+			</SegmentedControl.Root>
+			<Stack align="stretch" data-coding-browse="" gap="small">
+				{view === "groups" ? (
+					<Groups model={model} />
+				) : (
+					sections.map((section) =>
+						section.slot === "body" ? <Body key={section.part} model={model} section={section} /> : null,
+					)
+				)}
+			</Stack>
+			<SnoozeSheet />
+		</nav>
+	);
+}
+
+/** A body section as the built-in rail draws it. */
+function Body({ section, model }: { readonly section: CodingRailSection; readonly model: RailModel }) {
+	const text = useMessageText();
+	const { part, title, component: Section } = section;
+	return (
+		<section className={styles.section} data-coding-section={part}>
+			{title === undefined ? null : (
+				<Heading className={styles.sectionTitle} level={3} size={6}>
+					{text(title)}
+				</Heading>
+			)}
+			<Section model={model} root={model.root} />
+		</section>
+	);
+}
+
+/** "+ New": the start screen where the root makes sessions, else the add sheet, which its ⋯ opens anywhere. */
+function New({ model }: { readonly model: RailModel }) {
+	const { t } = useMessages(messages);
+	const { root } = model;
+	const links = useLinks();
+	const answer = model.source.useFacts(root);
+	const facts = answer.kind === "ready" ? answer.value : undefined;
+	const [adding, setAdding] = useState(false);
+	const instead = useMemo(() => {
+		// The start screen has no public link: `~new/<place>` is the coding app's own address for it.
+		const start = (place: WorkspaceId) =>
+			links.open({ kind: "workspace", workspace: root }, { kind: "piece", piece: ["~new", place] });
+		return new Map<KindName, (place: WorkspaceId) => void>([[SessionWorkspace.name, start]]);
+	}, [links, root]);
+	if (!model.offersAny(facts)) return null;
+	const start = facts?.makes.includes(SessionWorkspace.name) ? instead.get(SessionWorkspace.name) : undefined;
+	return (
+		<Stack align="center" className={styles.new} direction="row">
+			<Button
+				className={styles.newButton}
+				data-coding-new=""
+				hierarchy="tertiary"
+				iconStart={<AddIcon />}
+				onClick={() => (start === undefined ? setAdding(true) : start(root))}
+			>
+				{t("new")}
+			</Button>
+			<Menu.Root>
+				<Menu.Trigger render={<IconButton aria-label={t("newMore")} density="compact" hierarchy="tertiary" />}>
+					<MoreHorizIcon />
+				</Menu.Trigger>
+				<Menu.Portal>
+					<Menu.Positioner align="end" sideOffset={4}>
+						<Menu.Popup>
+							<Menu.Item closeOnClick icon={<AddIcon />} onClick={() => setAdding(true)}>
+								{t("newAny")}
+							</Menu.Item>
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+			{adding ? (
+				<AddThing
+					instead={instead}
+					onAdded={() => setAdding(false)}
+					onClose={() => setAdding(false)}
+					opens
+					workspace={root}
+				/>
+			) : null}
+		</Stack>
+	);
+}

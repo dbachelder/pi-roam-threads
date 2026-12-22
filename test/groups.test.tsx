@@ -1,0 +1,154 @@
+// The groups on page stand-ins: a session that asks the person something leaves Working and Snoozed for the Inbox, and
+// a snooze it ends is stored as a return.
+import assert from "node:assert/strict";
+import { afterEach, it } from "node:test";
+import {
+	allow,
+	constant,
+	BACKGROUND_CONTEXT as context,
+	type EpochMs,
+	RequestInbox,
+	type RequestInboxPage,
+	type SessionId,
+	type Static,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { ids } from "@earendil-works/pi-roam/v1/testing";
+import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/pi-roam/v1/testing/page";
+import { componentOf } from "@earendil-works/pi-roam/v1/web";
+import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
+import { waitFor } from "@testing-library/dom";
+import { Filed, FiledAt, SnoozedSessions, SnoozedUntil, WorkingSessions } from "../contract.ts";
+import { Groups } from "../groups.tsx";
+import { useMarksForMenus } from "../marks-held.ts";
+import { INDEFINITE } from "../presets.ts";
+
+const pi = ids.workspace("pi");
+const busy = ids.workspace("busy");
+const asleep = ids.workspace("asleep");
+const SNOOZED_AT = 1000;
+
+/** The person's request inbox: one open request of `session`, raised at `raisedAt`. */
+function asking(session: WorkspaceId, raisedAt: number): StandIn {
+	const row = {
+		request: "r1",
+		type: "question",
+		workspace: session,
+		place: "Root",
+		asker: "Pi",
+		why: "",
+		input: null,
+		description: "Which one?",
+		rule: { kind: "first" },
+		atLeast: "participant",
+		raisedAt: raisedAt as EpochMs,
+		expiresAt: (raisedAt + 1e9) as EpochMs,
+		eligible: 1,
+		answered: 0,
+		canAnswer: true,
+		canWithdraw: false,
+		outcome: null,
+		conversation: { session: session as unknown as SessionId, key: "main" },
+	} as unknown as Static<typeof RequestInboxPage>["rows"][number];
+	const page = async () => ({ rows: [row] });
+	return {
+		serve: (host) =>
+			host.serve(
+				RequestInbox,
+				() => ({ revision: constant("1"), count: async () => 1, page, actionablePage: page }),
+				{ admit: () => constant(allow({})) },
+			),
+	};
+}
+
+let page: PageStandIns;
+afterEach(() => page.close(context));
+
+async function groupsWith(serve: readonly StandIn[]): Promise<void> {
+	const session = { kind: SessionWorkspace.name };
+	page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				children: [
+					{
+						...session,
+						workspace: busy,
+						name: "Busy",
+						facts: { attention: "working", touchedAt: 500 as EpochMs },
+					},
+					{
+						...session,
+						workspace: asleep,
+						name: "Asleep",
+						facts: { touchedAt: 500 as EpochMs },
+						marks: { [Filed.name]: "snoozed", [FiledAt.name]: SNOOZED_AT, [SnoozedUntil.name]: INDEFINITE },
+					},
+				],
+			},
+			selections: [
+				{ selection: WorkingSessions, workspace: pi, rows: [busy] },
+				{ selection: SnoozedSessions, workspace: pi, rows: [asleep] },
+			],
+			serve,
+			answers: () => null,
+			components: [componentOf(RailRowView, ({ row }) => <span data-row="">{row.name}</span>)],
+			builtIns: ["things", "transcript", "mentions", "preferences"],
+		},
+		context,
+	);
+	// The groups read only the model's root and its places' names; the first line's view is the test's.
+	const source = { useName: () => ({ kind: "ready", value: "Root" }) };
+	page.render(<Rail model={{ root: pi, source } as unknown as RailModel} />);
+	await waitFor(() => assert.ok(document.querySelector("[data-row]") !== null));
+}
+
+/** The groups with the marks held for their buttons, as the rail holds them. */
+function Rail({ model }: { readonly model: RailModel }) {
+	useMarksForMenus();
+	return <Groups model={model} />;
+}
+
+const marksSet = () =>
+	page.log.calls
+		.map(({ args }) => args as { readonly row: string; readonly mark: string; readonly value: unknown })
+		.filter(({ mark }) => mark !== undefined);
+
+const namesIn = (group: string) =>
+	[...document.querySelectorAll(`[data-session-group="${group}"] [data-row]`)].map((row) => row.textContent);
+
+it("moves a working session that asks something to the Inbox, and leaves the snoozed one asleep", async () => {
+	await groupsWith([asking(busy, SNOOZED_AT + 1)]);
+	await waitFor(() => assert.deepEqual(namesIn("inbox"), ["Busy"]));
+	assert.deepEqual(namesIn("working"), []);
+	assert.ok(document.querySelector('[data-session-group="snoozed"]') !== null);
+});
+
+it("wakes a snoozed session that asks something, and stores its return once", async () => {
+	await groupsWith([asking(asleep, SNOOZED_AT + 1)]);
+	await waitFor(() => assert.deepEqual(namesIn("inbox"), ["Asleep"]));
+	assert.deepEqual(namesIn("working"), ["Busy"]);
+	await waitFor(() => assert.equal(marksSet().length, 3));
+	assert.deepEqual(
+		marksSet().map(({ row, mark }) => [row, mark]),
+		[Filed, FiledAt, SnoozedUntil].map(({ name }) => [asleep, name]),
+	);
+	assert.equal(marksSet()[0]?.value, "returned");
+	assert.equal(marksSet()[2]?.value, 0);
+});
+
+it("settles from the row's button, which a working session doesn't have", async () => {
+	await groupsWith([asking(asleep, SNOOZED_AT + 1)]);
+	await waitFor(() => assert.equal(marksSet().length, 3));
+	const button = (session: string, name: RegExp) =>
+		[...document.querySelectorAll(`[data-session-groups-row="${session}"] button`)].find((each) =>
+			name.test(each.getAttribute("aria-label") ?? ""),
+		) as HTMLElement | undefined;
+	assert.equal(button(busy, /^Settle/), undefined);
+	assert.ok(button(busy, /^Snooze/) !== undefined);
+	button(asleep, /^Settle/)?.click();
+	await waitFor(() => assert.deepEqual([marksSet()[3]?.row, marksSet()[3]?.value], [asleep, "settled"]));
+});
