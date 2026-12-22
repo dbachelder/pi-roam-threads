@@ -1,4 +1,4 @@
-// The emoji a machine's name starts with, which its row shows in place of the machine's icon.
+// The emoji a machine's or a project's name starts with, which a row shows in place of its icon or letters.
 
 const EMOJI = /^\p{RGI_Emoji}$/v;
 /**
@@ -7,11 +7,12 @@ const EMOJI = /^\p{RGI_Emoji}$/v;
  */
 const AS_EMOJI = "\u{FE0F}";
 
-/** The emoji `name` starts with, whole (a flag, a skin tone, a joined one); none for any other start. */
-export function leadingEmoji(name: string): string | undefined {
+/** The emoji `name` starts with, whole (a flag, a skin tone, a joined one), and the name after it; else none. */
+export function leadingEmoji(name: string): { readonly emoji: string; readonly rest: string } | undefined {
 	const [first] = new Intl.Segmenter().segment(name);
 	if (first === undefined) return undefined;
 	const { segment } = first;
 	const bare = segment.endsWith(AS_EMOJI) ? segment.slice(0, -AS_EMOJI.length) : segment;
-	return [segment, bare, bare + AS_EMOJI].find((each) => EMOJI.test(each));
+	const emoji = [segment, bare, bare + AS_EMOJI].find((each) => EMOJI.test(each));
+	return emoji === undefined ? undefined : { emoji, rest: name.slice(segment.length).trim() };
 }

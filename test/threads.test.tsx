@@ -28,6 +28,8 @@ const pi = ids.workspace("pi");
 const busy = ids.workspace("busy");
 const asleep = ids.workspace("asleep");
 const done = ids.workspace("done");
+const project = ids.workspace("project");
+const inProject = ids.workspace("in-project");
 const SNOOZED_AT = 1000;
 
 /** The person's request inbox: one open request of `session`, raised at `raisedAt`. */
@@ -95,10 +97,23 @@ async function threadsWith(serve: readonly StandIn[]): Promise<void> {
 						facts: { touchedAt: 500 as EpochMs },
 						marks: { [Filed.name]: "settled", [FiledAt.name]: SNOOZED_AT },
 					},
+					{
+						workspace: project,
+						kind: ids.kind("pi.coding.project"),
+						name: "😡 Wrath",
+						children: [
+							{
+								...session,
+								workspace: inProject,
+								name: "In a project",
+								facts: { attention: "working", touchedAt: 400 as EpochMs },
+							},
+						],
+					},
 				],
 			},
 			selections: [
-				{ selection: WorkingSessions, workspace: pi, rows: [busy] },
+				{ selection: WorkingSessions, workspace: pi, rows: [busy, inProject] },
 				{ selection: SnoozedSessions, workspace: pi, rows: [asleep] },
 				{ selection: SettledSessions, workspace: pi, rows: [done] },
 			],
@@ -110,7 +125,9 @@ async function threadsWith(serve: readonly StandIn[]): Promise<void> {
 		context,
 	);
 	// The groups read only the model's root and its places' names; the first line's view is the test's.
-	const source = { useName: () => ({ kind: "ready", value: "Root" }) };
+	const source = {
+		useName: (place: WorkspaceId) => ({ kind: "ready", value: place === project ? "😡 Wrath" : "Root" }),
+	};
 	page.render(<Rail model={{ root: pi, source } as unknown as RailModel} />);
 	await waitFor(() => assert.ok(document.querySelector("[data-row]") !== null));
 }
@@ -132,13 +149,13 @@ const namesIn = (group: string) =>
 it("moves a working session that asks something to the Inbox, and leaves the snoozed one asleep", async () => {
 	await threadsWith([asking(busy, SNOOZED_AT + 1)]);
 	await waitFor(() => assert.deepEqual(namesIn("inbox"), ["Busy"]));
-	assert.deepEqual(namesIn("working"), []);
+	assert.deepEqual(namesIn("working"), ["In a project"]);
 	assert.ok(document.querySelector('[data-threads-group="snoozed"]') !== null);
 });
 
 it("shows the Inbox without a fold, and the groups from Working on together under theirs", async () => {
 	await threadsWith([]);
-	await waitFor(() => assert.deepEqual(namesIn("working"), ["Busy"]));
+	await waitFor(() => assert.deepEqual(namesIn("working"), ["Busy", "In a project"]));
 	const folds = [...document.querySelectorAll("[data-threads-group]:has(> [aria-expanded])")];
 	assert.deepEqual(
 		folds.map((group) => group.getAttribute("data-threads-group")),
@@ -161,7 +178,7 @@ it("counts the settled sessions while their group is folded", async () => {
 it("wakes a snoozed session that asks something, and stores its return once", async () => {
 	await threadsWith([asking(asleep, SNOOZED_AT + 1)]);
 	await waitFor(() => assert.deepEqual(namesIn("inbox"), ["Asleep"]));
-	assert.deepEqual(namesIn("working"), ["Busy"]);
+	assert.deepEqual(namesIn("working"), ["Busy", "In a project"]);
 	await waitFor(() => assert.equal(marksSet().length, 3));
 	assert.deepEqual(
 		marksSet().map(({ row, mark }) => [row, mark]),
@@ -182,4 +199,10 @@ it("settles from the row's button, which a working session doesn't have", async 
 	assert.ok(button(busy, /^Snooze/) !== undefined);
 	button(asleep, /^Settle/)?.click();
 	await waitFor(() => assert.deepEqual([marksSet()[3]?.row, marksSet()[3]?.value], [asleep, "settled"]));
+});
+
+it("shows a project's emoji once, in place of its letters", async () => {
+	await threadsWith([]);
+	const about = () => document.querySelector(`[data-threads-row="${inProject}"]`)?.lastElementChild;
+	await waitFor(() => assert.equal(about()?.textContent, "😡Wrath"));
 });
