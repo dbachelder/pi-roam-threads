@@ -15,6 +15,8 @@ Projects tab the project tree.
 pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
 ```
 
+Built and tested against Pi Roam 1.11.0; it needs that version or a newer 1.x.
+
 Pull request titles and states need the [GitHub CLI](https://cli.github.com), signed in on the machines your sessions
 work on.
 
