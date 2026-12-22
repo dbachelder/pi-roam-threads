@@ -3,6 +3,7 @@
 ### Added
 
 - Snooze for 1–24 hours or 1–14 days, until an hour on one of the next 14 days, or until any date and time.
+- New starts in the project of the last session you created.
 
 ### Changed
 

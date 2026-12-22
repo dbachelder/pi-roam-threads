@@ -52,7 +52,7 @@ type List<Of = Row> = PagedHold<Of>;
 type More = (ctx: Context) => Promise<unknown>;
 
 /** The lists' screen: the rail's own, so moving about in the app opens no new list. */
-const SCREEN = { screen: sessionGroupsPlugin.id("rail") };
+export const SCREEN = { screen: sessionGroupsPlugin.id("rail") };
 const NO_READ = [] as const;
 
 /** The person's folds, kept on this device; `null`: as the group starts. */

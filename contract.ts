@@ -95,6 +95,12 @@ export const SettledSessions = sessionGroupsPlugin.selection("settled", {
 	sort: [{ by: "mark", mark: FiledAt.name, dir: "desc" }],
 });
 
+/** Every session, the last made first: whose project "+ New" starts in (`last-project.ts`). */
+export const MadeSessions = sessionGroupsPlugin.selection("made", {
+	...SESSIONS,
+	sort: [{ by: "madeAt", dir: "desc" }],
+});
+
 export const MARKS = [Filed, FiledAt, SnoozedUntil, FailedBefore] as const;
 export const SELECTIONS = [
 	UnfiledSessions,
@@ -104,6 +110,7 @@ export const SELECTIONS = [
 	WorkingSessions,
 	SnoozedSessions,
 	SettledSessions,
+	MadeSessions,
 ] as const;
 
 export const PullState = oneOf("open", "draft", "merged", "closed");
