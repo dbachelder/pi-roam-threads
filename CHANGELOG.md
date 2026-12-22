@@ -13,6 +13,7 @@
 - The groups' headers are larger and brighter than the sessions' names, their counts at the line's end.
 - Settled and Archived show their counts too, folded or not.
 - Search and New share a line.
+- Groups and Projects are underlined tabs in line with the sessions' names, not a boxed switch.
 
 ### Fixed
 

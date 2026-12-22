@@ -1,6 +1,6 @@
-// The coding app's rail with a switch: the groups, or the project tree and whatever else plugins add to the rail.
+// The coding app's rail with two tabs: the groups, and the project tree and whatever else plugins add to the rail.
 // Replacing `RailView` replaces its "+ New" as well, so that is drawn here too.
-import { Button, Heading, IconButton, SegmentedControl, Stack } from "@earendil-works/elanor-react";
+import { Button, Heading, IconButton, Stack, Tabs } from "@earendil-works/elanor-react";
 import { type KindName, oneOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -46,30 +46,32 @@ export function SessionGroupsRail({ model }: { readonly model: RailModel }) {
 				<New model={model} />
 				{others}
 			</Stack>
-			<SegmentedControl.Root<View>
-				aria-label={t("view")}
-				className={styles.views}
-				density="compact"
-				onValueChange={([next]) => {
-					if (next !== undefined) setView(next);
-				}}
-				value={[view]}
-			>
-				{VIEWS.map((each) => (
-					<SegmentedControl.Item key={each} value={each}>
-						{t(each)}
-					</SegmentedControl.Item>
-				))}
-			</SegmentedControl.Root>
-			<Stack align="stretch" className={styles.browse} data-coding-browse="" gap="small">
-				{view === "groups" ? (
-					<Groups model={model} />
-				) : (
-					sections.map((section) =>
-						section.slot === "body" ? <Body key={section.part} model={model} section={section} /> : null,
-					)
-				)}
-			</Stack>
+			<Tabs.Root className={styles.views} onValueChange={(next: View) => setView(next)} value={view}>
+				<Tabs.List aria-label={t("view")} className={styles.tabs}>
+					{VIEWS.map((each) => (
+						<Tabs.Tab className={styles.tab} key={each} value={each}>
+							{t(each)}
+						</Tabs.Tab>
+					))}
+					<Tabs.Indicator className={styles.indicator} />
+				</Tabs.List>
+				{/* Its rows take the focus, so the panel itself is no stop for Tab. */}
+				<Tabs.Panel
+					className={styles.browse}
+					data-coding-browse=""
+					render={<Stack align="stretch" gap="small" />}
+					tabIndex={-1}
+					value={view}
+				>
+					{view === "groups" ? (
+						<Groups model={model} />
+					) : (
+						sections.map((section) =>
+							section.slot === "body" ? <Body key={section.part} model={model} section={section} /> : null,
+						)
+					)}
+				</Tabs.Panel>
+			</Tabs.Root>
 			<SnoozeSheet />
 		</nav>
 	);
