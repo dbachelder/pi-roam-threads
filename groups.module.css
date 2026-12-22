@@ -21,6 +21,7 @@
 }
 
 .rail,
+.views,
 .browse,
 .places {
 	flex: 1 0 auto;
@@ -91,8 +92,41 @@
 }
 
 .views {
-	align-self: flex-start;
-	margin-inline: var(--rail-row-start);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* The library's tabs, smaller, on the rows' grid: the first tab starts where the sessions' names do. */
+.views .tabs {
+	margin-inline: var(--rail-row-start) var(--rail-row-end);
+	border-block-end-color: var(--semantic-color-border-edge);
+}
+
+.views .tab {
+	padding-block: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	transition: color var(--semantic-transition-feedback);
+}
+
+.views .tab:is(:hover, [data-active]) {
+	color: var(--semantic-color-text-primary);
+}
+
+/* The library widens a focused tab, and the line under it would keep that width. */
+.views .tab:focus-visible {
+	margin-inline: 0;
+	padding-inline: 0;
+}
+
+.views .indicator {
+	background: var(--semantic-color-text-primary);
+	block-size: var(--semantic-dimension-border-width-medium);
+}
+
+.views .browse {
+	padding-block-start: 0;
 }
 
 .section {
@@ -193,6 +227,11 @@
 	.archivedLine,
 	.actions [data-icon-start] {
 		min-block-size: var(--semantic-dimension-size-large);
+	}
+
+	.views .tab {
+		min-block-size: var(--semantic-dimension-size-large);
+		font: var(--semantic-typography-ui-primary);
 	}
 
 	/* The names are larger here too. */
