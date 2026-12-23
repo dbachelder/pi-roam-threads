@@ -1,6 +1,6 @@
 {
 	"name": "@dbachelder/pi-roam-threads",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"description": "A Pi Roam sidebar that groups sessions into Inbox, Working, Snoozed, Settled and Archived.",
 	"keywords": [
 		"pi-roam",
@@ -35,7 +35,7 @@
 		"node": ">=26.15.1"
 	},
 	"peerDependencies": {
-		"@earendil-works/pi-roam": "^1.11.0"
+		"@earendil-works/pi-roam": "^1.10.0"
 	},
 	"devDependencies": {
 		"@earendil-works/pi-roam": "1.11.0",
