@@ -1,5 +1,6 @@
 // The worker's part: it tells the server which pull requests the session is about, from the shell commands its agents
-// ran (a script's nested ones too) and the links its people sent. It changes nothing the agents see.
+// ran (a script's nested ones too) and the links its people sent, and when a wait of its agent is over. It changes nothing
+// the agents see.
 import { type Context, contribute, defineFacet } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
@@ -12,9 +13,10 @@ import {
 	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
 import { HarnessPlugins, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { SessionPulls } from "./contract.ts";
+import { SessionPulls, SessionWaits } from "./contract.ts";
 import { threadsPlugin } from "./plugin.ts";
 import { pullsNamed, pullsRun } from "./pulls.ts";
+import { waitIsOver } from "./waits.ts";
 
 const SHELLS: ReadonlySet<string> = new Set(["bash", "powershell"]);
 
@@ -35,7 +37,7 @@ export default defineFacet((host) => {
 		};
 		part.contribute(HarnessPlugins, [
 			defineExtension({
-				name: threadsPlugin.id("pulls"),
+				name: threadsPlugin.id("session"),
 				hooks: [
 					hook(ToolTask, {
 						afterTool: async (call, result, api, context) => {
@@ -47,6 +49,8 @@ export default defineFacet((host) => {
 					}),
 					hook(GenerationTask, {
 						beforeRequest: async ({ messages }, api, context) => {
+							if (waitIsOver(messages))
+								await chord(async (ctx) => (await ctx.get(SessionWaits, { session })).over({}, ctx), context);
 							const last = messages.at(-1);
 							if (last?.role === "user")
 								await tell(

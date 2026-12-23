@@ -19,7 +19,15 @@ import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/p
 import { componentOf } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { waitFor } from "@testing-library/dom";
-import { Filed, FiledAt, SettledSessions, SnoozedSessions, SnoozedUntil, WorkingSessions } from "../contract.ts";
+import {
+	Filed,
+	FiledAt,
+	SessionWaits,
+	SettledSessions,
+	SnoozedSessions,
+	SnoozedUntil,
+	WorkingSessions,
+} from "../contract.ts";
 import { useMarksForMenus } from "../marks-held.ts";
 import { INDEFINITE } from "../presets.ts";
 import { Threads } from "../threads.tsx";
@@ -64,6 +72,19 @@ function asking(session: WorkspaceId, raisedAt: number): StandIn {
 			),
 	};
 }
+
+/** Every session's last wait, over at `at`. */
+const waitedUntil = (at: number): StandIn => ({
+	serve: (host) =>
+		host.serve(
+			SessionWaits,
+			() => ({
+				ended: constant({ rows: [{ at: at as EpochMs }], moreAfter: false }),
+				over: async () => null,
+			}),
+			{ admit: () => constant(allow({})) },
+		),
+});
 
 let page: PageStandIns;
 afterEach(() => page.close(context));
@@ -186,6 +207,19 @@ it("wakes a snoozed session that asks something, and stores its return once", as
 	);
 	assert.equal(marksSet()[0]?.value, "returned");
 	assert.equal(marksSet()[2]?.value, 0);
+});
+
+it("wakes a snoozed session whose agent's wait is over, standing where that was", async () => {
+	await threadsWith([waitedUntil(SNOOZED_AT + 1)]);
+	await waitFor(() => assert.equal(marksSet().length, 3));
+	assert.deepEqual(
+		marksSet().map(({ row, mark, value }) => [row, mark, value]),
+		[
+			[asleep, Filed.name, "returned"],
+			[asleep, FiledAt.name, SNOOZED_AT + 1],
+			[asleep, SnoozedUntil.name, 0],
+		],
+	);
 });
 
 it("settles from the row's button, which a working session doesn't have", async () => {

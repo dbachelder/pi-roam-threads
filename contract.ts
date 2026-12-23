@@ -141,3 +141,19 @@ export const SessionPulls = threadsPlugin.remote("pulls", {
 		refresh: method(obj({})),
 	},
 });
+
+/** When a wait of a session's agent was over. */
+export const WaitEnded = obj({ at: EpochMs });
+
+/** A session's last finished wait (none: no row), for whoever is present in it: its worker tells, the page reads. */
+export const SessionWaits = threadsPlugin.remote("waits", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: { ended: listOf(WaitEnded) },
+	methods: {
+		/** One is over now. */
+		over: method(obj({})),
+	},
+});

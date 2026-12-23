@@ -50,9 +50,28 @@ A snooze lasts 30 minutes, an hour, until tomorrow or next Monday at 9:00, or un
 1–24 hours or 1–14 days, **Another day** to an hour on one of the next 14 days, and **Custom…** takes any date and time.
 
 - A snoozed session comes back early if it fails or asks you something. A finished answer doesn't wake it.
+- With the Automation plugin, it also comes back once [its agent's wait is over](#with-automation).
 - A settled session comes back when it gets a new message. Settling also unpins.
 - Settle isn't offered while a session works.
 - The groups are your own: other people in a shared workspace don't see them. They follow you across devices.
+
+## With Automation
+
+Optional: [Automation](https://github.com/dbachelder/pi-roam-automation) (0.4.0 or newer, on Pi Roam 1.11.0 or newer)
+gives agents schedules, and waits that a script ends. With both installed, a session can stay out of sight until
+something happens:
+
+1. Tell the agent what to wait for: "go on once PR 412 is merged". It sets up the wait and ends its turn.
+2. Snooze the session until you wake it.
+3. When the PR is merged, the agent goes on and the session leaves Snoozed. The same happens at the wait's deadline, and
+   when its script has been failing for an hour.
+
+Only a wait does that: Automation's other schedules leave the snooze alone. There is nothing to set up, and neither
+plugin needs the other.
+
+```sh
+pi-roam plugin install npm:@dbachelder/pi-roam-automation
+```
 
 ## New
 
@@ -78,6 +97,9 @@ plugin is a separate project, not made by or affiliated with the T3 Code team.
 
 Each session carries four private marks of yours (`contract.ts`). The server selects rows by them; `grouping.ts` decides
 the group on the page, which knows the time and your open requests. When a snooze ends, an open page stores the return.
+
+`worker.ts` tells the server when a wait is over, by the name of the input that wakes the agent (`waits.ts`).
+`waits-server.ts` keeps the time and the page ends the snooze (`wait-over.tsx`), as the marks are yours to write.
 
 Pull requests take three parts: `worker.ts` finds them in what the agents run (`pulls.ts` has the rules),
 `pulls-server.ts` stores them and asks `gh`, `pull-links.tsx` shows them. A row's first line is Pi Roam's own

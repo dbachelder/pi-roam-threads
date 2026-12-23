@@ -46,6 +46,7 @@ import { type Machines, SessionRow, useMachineNames } from "./session-row.tsx";
 import styles from "./threads.module.css";
 import { useNow } from "./use-now.ts";
 import { useWaiting } from "./use-waiting.ts";
+import { WaitOver } from "./wait-over.tsx";
 import { threadsWeb } from "./web-plugin.ts";
 
 type Row = SelectionRow<WorkspaceId>;
@@ -98,6 +99,9 @@ export function Threads({ model }: { readonly model: RailModel }) {
 	return (
 		<>
 			<ErrorLine text={failed?.kind === "failed" ? failed.error : undefined} />
+			{groups.snoozed.map((row) => (
+				<WaitOver key={row.row} row={row} />
+			))}
 			<div className={styles.groups} data-coding-pinned={root}>
 				{groups.pinned.length === 0 ? null : (
 					<Fold count={groups.pinned.length} group="pinned" more={moreOf(pinned)} root={root}>

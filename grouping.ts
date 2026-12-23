@@ -54,6 +54,15 @@ export function returnedAt(facts: SessionFacts, requestAt: number | undefined, n
 	return Math.min(now, until);
 }
 
+/**
+ * When a snoozed session came back as a wait of its agent was over (`ended`: when its last one was); `undefined`: it
+ * stays, as that was before the snooze or one is still being written (see `returnedAt`).
+ */
+export function wokenAt(facts: SessionFacts, ended: number | undefined): number | undefined {
+	const { filed, at, until } = filingOf(facts);
+	return ended !== undefined && filed === "snoozed" && until !== 0 && ended > at ? ended : undefined;
+}
+
 /** When the next snooze of `rows` ends after `now`. */
 export function nextWake(rows: readonly SessionFacts[], now: number): number | undefined {
 	const times = rows.map((row) => filingOf(row).until).filter((until) => until > now);

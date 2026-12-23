@@ -187,7 +187,7 @@ const NOT_HERE: Admission<never> = deny("threads: not present in this session", 
 const PRESENT: Admission<Record<string, never>> = allow({});
 
 /** Anyone present in the session: its own agents, which find the pull requests, and the people who see it. */
-function admitPresent(
+export function admitPresent(
 	{ session }: { readonly session: SessionId },
 	principal: PiRoamPrincipal,
 	self: AdmitSelf,
