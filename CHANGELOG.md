@@ -1,3 +1,9 @@
+## [0.5.2]
+
+### Changed
+
+- Works with Pi Roam 1.10.0, the version in the Mac app; it needed 1.11.0. Found by @janbam.
+
 ## [0.5.1]
 
 ### Added
