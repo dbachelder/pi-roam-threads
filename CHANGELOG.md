@@ -1,3 +1,10 @@
+## [0.6.0]
+
+### Added
+
+- A snoozed session comes back once a wait of its agent is over ("go on once the PR is merged"), with
+  [Automation](https://github.com/dbachelder/pi-roam-automation) 0.4.0 or newer.
+
 ## [0.5.2]
 
 ### Changed

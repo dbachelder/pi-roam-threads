@@ -50,6 +50,9 @@ A snooze lasts 30 minutes, an hour, until tomorrow or next Monday at 9:00, or un
 1–24 hours or 1–14 days, **Another day** to an hour on one of the next 14 days, and **Custom…** takes any date and time.
 
 - A snoozed session comes back early if it fails or asks you something. A finished answer doesn't wake it.
+- It also comes back once a wait of its agent is over, with
+  [Automation](https://github.com/dbachelder/pi-roam-automation) 0.4.0 or newer: tell the agent "go on once the PR is
+  merged", then snooze the session until you wake it. Threads works without that plugin.
 - A settled session comes back when it gets a new message. Settling also unpins.
 - Settle isn't offered while a session works.
 - The groups are your own: other people in a shared workspace don't see them. They follow you across devices.
@@ -78,6 +81,9 @@ plugin is a separate project, not made by or affiliated with the T3 Code team.
 
 Each session carries four private marks of yours (`contract.ts`). The server selects rows by them; `grouping.ts` decides
 the group on the page, which knows the time and your open requests. When a snooze ends, an open page stores the return.
+
+`worker.ts` tells the server when a wait is over, by the name of the input that wakes the agent (`waits.ts`).
+`waits-server.ts` keeps the time and the page ends the snooze (`wait-over.tsx`), as the marks are yours to write.
 
 Pull requests take three parts: `worker.ts` finds them in what the agents run (`pulls.ts` has the rules),
 `pulls-server.ts` stores them and asks `gh`, `pull-links.tsx` shows them. A row's first line is Pi Roam's own
