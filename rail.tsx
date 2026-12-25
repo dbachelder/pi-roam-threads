@@ -1,7 +1,8 @@
-// The coding app's rail with two tabs: Threads, and the project tree and whatever else plugins add to the rail.
+// The coding app's rail with tabs: Threads, one for each section that asks for its own (`RailTab`), and the project tree
+// with whatever else plugins add to the rail.
 // Replacing `RailView` replaces its "+ New" as well, so that is drawn here too.
 import { Button, Heading, IconButton, Stack, Tabs } from "@earendil-works/elanor-react";
-import { type KindName, oneOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { type KindName, type MessageData, str, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	AddIcon,
@@ -14,7 +15,7 @@ import {
 	usePageSlot,
 } from "@earendil-works/pi-roam/v1/web";
 import type { CodingRailSection, RailModel } from "@earendil-works/pi-roam/v1/web/coding";
-import { useCallback, useMemo, useState } from "react";
+import { type ComponentType, useCallback, useMemo, useState } from "react";
 import { useLastProject } from "./last-project.ts";
 import { useMarksForMenus } from "./marks-held.ts";
 import { messages } from "./messages.ts";
@@ -23,19 +24,32 @@ import styles from "./threads.module.css";
 import { Threads } from "./threads.tsx";
 import { threadsWeb } from "./web-plugin.ts";
 
-const VIEWS = ["threads", "tree"] as const;
-type View = (typeof VIEWS)[number];
+/**
+ * A rail section that asks for a tab of its own between Threads and Projects: the tab's title, and what it draws there
+ * instead of the section. A shape rather than a registry, so neither plugin needs the other: any plugin's section may
+ * carry it (the Automation plugin's does, `rail-section.tsx` there), and the coding app's own rail draws the section.
+ */
+type RailTab = CodingRailSection & {
+	readonly tab: { readonly title: MessageData; readonly component: ComponentType<{ readonly root: WorkspaceId }> };
+};
 
-/** The view the person chose on this device. */
-const Shown = threadsWeb.pageSlot<View>("view", {
+const isTab = (section: CodingRailSection): section is RailTab =>
+	section.slot === "body" && (section as Partial<RailTab>).tab !== undefined;
+
+/** The view the person chose on this device: "threads", "tree" or a section's `part`, which may be gone since. */
+const Shown = threadsWeb.pageSlot<string>("view", {
 	initial: "threads",
-	stored: { version: 1, schema: oneOf(...VIEWS) },
+	stored: { version: 1, schema: str({ max: 256 }) },
 });
 
 export function ThreadsRail({ model }: { readonly model: RailModel }) {
 	const { t } = useMessages(messages);
-	const [view, setView] = usePageSlot(Shown);
+	const text = useMessageText();
+	const [chosen, setView] = usePageSlot(Shown);
 	const { root, sections } = model;
+	const tabs = sections.filter(isTab);
+	const tab = tabs.find(({ part }) => part === chosen)?.tab;
+	const view = tab !== undefined || chosen === "tree" ? chosen : "threads";
 	const [first, ...others] = sections
 		.filter(({ slot }) => slot === "header")
 		.map(({ part, component: Section }) => <Section key={part} model={model} root={root} />);
@@ -47,13 +61,19 @@ export function ThreadsRail({ model }: { readonly model: RailModel }) {
 				<New model={model} />
 				{others}
 			</Stack>
-			<Tabs.Root className={styles.views} onValueChange={(next: View) => setView(next)} value={view}>
+			<Tabs.Root className={styles.views} onValueChange={(next: string) => setView(next)} value={view}>
 				<Tabs.List aria-label={t("view")} className={styles.tabs}>
-					{VIEWS.map((each) => (
-						<Tabs.Tab className={styles.tab} key={each} value={each}>
-							{t(each)}
+					<Tabs.Tab className={styles.tab} value="threads">
+						{t("threads")}
+					</Tabs.Tab>
+					{tabs.map(({ part, tab: { title } }) => (
+						<Tabs.Tab className={styles.tab} key={part} value={part}>
+							{text(title)}
 						</Tabs.Tab>
 					))}
+					<Tabs.Tab className={styles.tab} value="tree">
+						{t("tree")}
+					</Tabs.Tab>
 					<Tabs.Indicator className={styles.indicator} />
 				</Tabs.List>
 				{/* Its rows take the focus, so the panel itself is no stop for Tab. */}
@@ -66,9 +86,13 @@ export function ThreadsRail({ model }: { readonly model: RailModel }) {
 				>
 					{view === "threads" ? (
 						<Threads model={model} />
+					) : tab !== undefined ? (
+						<tab.component root={root} />
 					) : (
 						sections.map((section) =>
-							section.slot === "body" ? <Body key={section.part} model={model} section={section} /> : null,
+							section.slot === "body" && !isTab(section) ? (
+								<Body key={section.part} model={model} section={section} />
+							) : null,
 						)
 					)}
 				</Tabs.Panel>
