@@ -123,6 +123,10 @@ npm test
 npm run test:page
 ```
 
+To release, raise the version in `package.json` (and its lockfile) and `plugin.json`, and add its section to
+`CHANGELOG.md`. Once that is on `main` and the checks pass, `.github/workflows/ci.yml` publishes it to npm and makes the
+GitHub release.
+
 ## License
 
 [MIT](LICENSE)
