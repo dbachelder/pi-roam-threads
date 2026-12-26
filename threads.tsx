@@ -42,6 +42,7 @@ import { giveBack } from "./filing.ts";
 import { filingOf, type Group, grouped, groupOf, nextWake, returnedAt, type Waiting } from "./grouping.ts";
 import { messages } from "./messages.ts";
 import { threadsPlugin } from "./plugin.ts";
+import { asWorking, useSending } from "./sending.ts";
 import { type Machines, SessionRow, useMachineNames } from "./session-row.tsx";
 import styles from "./threads.module.css";
 import { useNow } from "./use-now.ts";
@@ -86,7 +87,12 @@ export function Threads({ model }: { readonly model: RailModel }) {
 	const archived = useArchived(root, SCREEN);
 	const waiting = useWaiting();
 	const lists = [unfiled, returned, revived, pinned, working, snoozed];
-	const rows = lists.flatMap(rowsOf);
+	const read = [...lists, settled].flatMap(rowsOf);
+	const sending = useSending(read);
+	// A settled session is in play again from the send on, before the server lists it so.
+	const rows = [...lists.flatMap(rowsOf), ...rowsOf(settled).filter(({ row }) => sending.has(row))].map((row) =>
+		asWorking(row, sending.get(row.row)),
+	);
 	const now = useNow(nextWake(rowsOf(snoozed), Date.now()));
 	useReturns(rowsOf(snoozed), waiting, now);
 	const groups = grouped(rows, waiting, now);
@@ -94,7 +100,11 @@ export function Threads({ model }: { readonly model: RailModel }) {
 	const failed = lists.find((list) => list.kind === "failed");
 	const shared = { model, now, waiting, machines };
 	const moreInbox = moreOf(unfiled, returned, revived);
-	const settledRows = grouped(rowsOf(settled), waiting, now).settled;
+	const settledRows = grouped(
+		rowsOf(settled).filter(({ row }) => !sending.has(row)),
+		waiting,
+		now,
+	).settled;
 	const archivedRows = rowsOf(archived).filter((row) => row.kind === SessionWorkspace.name);
 	return (
 		<>

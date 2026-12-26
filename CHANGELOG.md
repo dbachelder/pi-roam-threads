@@ -1,3 +1,10 @@
+## [0.7.1]
+
+### Changed
+
+- A session moves to Working as soon as you send a message, not once its run has started. If the send fails, it moves
+  back.
+
 ## [0.7.0]
 
 ### Added

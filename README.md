@@ -28,7 +28,7 @@ work on.
 | --- | --- |
 | Pinned | Sessions you pinned; the same pins as the project tree's. Shown while there are any. |
 | Inbox | Everything waiting for you: finished, failed, or asking you something. It has no header and is always open. |
-| Working | Sessions with a run going. |
+| Working | Sessions with a run going, from the moment you send a message. |
 | Snoozed | Sessions put away until a time, or until you wake them. |
 | Settled | Sessions you are done with. |
 | Archived | Archived sessions, with Restore. |
