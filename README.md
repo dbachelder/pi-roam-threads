@@ -58,20 +58,25 @@ A snooze lasts 30 minutes, an hour, until tomorrow or next Monday at 9:00, or un
 ## With Automation
 
 Optional: [Automation](https://github.com/dbachelder/pi-roam-automation) (0.4.0 or newer, on Pi Roam 1.11.0 or newer)
-gives agents schedules, and waits that a script ends. With both installed, a session can stay out of sight until
-something happens:
+gives agents schedules, and waits that a script ends. There is nothing to set up, and neither plugin needs the other.
+
+```sh
+pi-roam plugin install npm:@dbachelder/pi-roam-automation
+```
+
+With Automation 0.5.0 or newer, the Pi's owners get an **Automations** tab between Threads and Projects to search,
+filter, sort, make, edit and switch off schedules and waits.
+
+<img alt="The Automations tab: a search field, a filter and a sort above five automations, each with a switch and a second line saying when it runs and in which session" src="https://raw.githubusercontent.com/dbachelder/pi-roam-automation/main/docs/7-tab.png" width="384">
+
+A session can also stay out of sight until something happens:
 
 1. Tell the agent what to wait for: "go on once PR 412 is merged". It sets up the wait and ends its turn.
 2. Snooze the session until you wake it.
 3. When the PR is merged, the agent goes on and the session leaves Snoozed. The same happens at the wait's deadline, and
    when its script has been failing for an hour.
 
-Only a wait does that: Automation's other schedules leave the snooze alone. There is nothing to set up, and neither
-plugin needs the other.
-
-```sh
-pi-roam plugin install npm:@dbachelder/pi-roam-automation
-```
+Only a wait does that: Automation's other schedules leave the snooze alone.
 
 ## New
 
@@ -100,6 +105,9 @@ the group on the page, which knows the time and your open requests. When a snooz
 
 `worker.ts` tells the server when a wait is over, by the name of the input that wakes the agent (`waits.ts`).
 `waits-server.ts` keeps the time and the page ends the snooze (`wait-over.tsx`), as the marks are yours to write.
+
+The Automations tab is Automation's own component: a section another plugin adds to the coding app's rail gets a tab
+when it carries `tab: { title, component }` (`RailTab` in `rail.tsx`).
 
 Pull requests take three parts: `worker.ts` finds them in what the agents run (`pulls.ts` has the rules),
 `pulls-server.ts` stores them and asks `gh`, `pull-links.tsx` shows them. A row's first line is Pi Roam's own

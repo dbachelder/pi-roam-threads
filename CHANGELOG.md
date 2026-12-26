@@ -1,3 +1,10 @@
+## [0.7.0]
+
+### Added
+
+- An Automations tab between Threads and Projects, with [Automation](https://github.com/dbachelder/pi-roam-automation)
+  0.5.0 or newer: search, filter, sort, make, edit and switch off schedules and waits. Without it, the tabs are as before.
+
 ## [0.6.0]
 
 ### Added
