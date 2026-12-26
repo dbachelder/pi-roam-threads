@@ -61,12 +61,14 @@ export const SessionRow = memo(function SessionRow({
 	row,
 	group,
 	asks,
+	waits,
 }: {
 	readonly model: RailModel;
 	readonly machines: Machines;
 	readonly row: Row;
 	readonly group: Group;
 	readonly asks: boolean;
+	readonly waits: boolean;
 }) {
 	const railRow = useMemo(() => railRowOf(row), [row]);
 	const action = useAction();
@@ -78,7 +80,7 @@ export const SessionRow = memo(function SessionRow({
 					<RailRowView model={model} row={railRow} />
 				</div>
 				<span className={styles.status}>
-					<Status asks={asks} group={group} row={row} />
+					<Status asks={asks} group={group} row={row} waits={waits} />
 				</span>
 				<span className={styles.quick}>
 					<Quick busy={action.pending} group={group} row={row} run={run} />
@@ -94,7 +96,17 @@ export const SessionRow = memo(function SessionRow({
 });
 
 /** What the session is at, or how long ago it last was at something. */
-function Status({ row, group, asks }: { readonly row: Row; readonly group: Group; readonly asks: boolean }) {
+function Status({
+	row,
+	group,
+	asks,
+	waits,
+}: {
+	readonly row: Row;
+	readonly group: Group;
+	readonly asks: boolean;
+	readonly waits: boolean;
+}) {
 	const { t } = useMessages(messages);
 	if (group === "snoozed") {
 		const at = wakeLabel(filingOf(row).until, Date.now(), language());
@@ -109,6 +121,13 @@ function Status({ row, group, asks }: { readonly row: Row; readonly group: Group
 		return (
 			<span className={styles.word} data-tone="warning">
 				{t("needsYou")}
+			</span>
+		);
+	// Its agent goes on by itself: what it said before the wait is no answer yet.
+	if (waits && row.attention === "none" && group !== "settled")
+		return (
+			<span className={styles.word} data-tone="information">
+				{t("waiting")}
 			</span>
 		);
 	switch (markOf(row)) {

@@ -20,6 +20,9 @@ const pi = ids.workspace("pi");
 const idle = ids.workspace("idle");
 const done = ids.workspace("done");
 
+/** No session waits. */
+const NONE: ReadonlySet<typeof idle> = new Set();
+
 let page: PageStandIns;
 
 const namesIn = (group: string) =>
@@ -27,7 +30,7 @@ const namesIn = (group: string) =>
 
 function Rail({ model }: { readonly model: RailModel }) {
 	useMarksForMenus();
-	return <Threads model={model} />;
+	return <Threads model={model} pending={NONE} />;
 }
 
 /** The sidebar beside the composer of `session`, whose sends answer as `send` does. */

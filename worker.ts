@@ -1,6 +1,6 @@
 // The worker's part: it tells the server which pull requests the session is about, from the shell commands its agents
-// ran (a script's nested ones too) and the links its people sent, and when a wait of its agent is over. It changes nothing
-// the agents see.
+// ran (a script's nested ones too) and the links its people sent, and when a wait of its agent is over. It gives
+// the agents one tool, `organize` (`organize.ts`).
 import { type Context, contribute, defineFacet } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
@@ -12,15 +12,21 @@ import {
 	ToolTask,
 	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
-import { HarnessPlugins, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { SessionPulls, SessionWaits } from "./contract.ts";
+import {
+	HarnessPlugins,
+	SessionHarness,
+	switchedTools,
+	switchesTools,
+} from "@earendil-works/pi-roam/v1/worker/harness";
+import { SessionPulls, SessionWaits, THREADS_SWITCHES, ThreadsToolsKind } from "./contract.ts";
+import { ORGANIZE_DESCRIPTION, ORGANIZE_INSTRUCTIONS, organizeTool, settleHook } from "./organize.ts";
 import { threadsPlugin } from "./plugin.ts";
 import { pullsNamed, pullsRun } from "./pulls.ts";
 import { waitIsOver } from "./waits.ts";
 
 const SHELLS: ReadonlySet<string> = new Set(["bash", "powershell"]);
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
 	contribute(host, threadsPlugin.id("agent"), (part) => {
 		const { session } = part.registry(WorkerRuntime).value;
 		const harness = part.registry(SessionHarness);
@@ -35,10 +41,12 @@ export default defineFacet((host) => {
 			const args = { urls: urls.slice(0, 50), machine: location.machine, changed };
 			await chord(async (ctx) => (await ctx.get(SessionPulls, { session })).found(args, ctx), context);
 		};
+		switchedTools(part, ThreadsToolsKind, [organizeTool(harness)]);
 		part.contribute(HarnessPlugins, [
 			defineExtension({
 				name: threadsPlugin.id("session"),
 				hooks: [
+					settleHook,
 					hook(ToolTask, {
 						afterTool: async (call, result, api, context) => {
 							const script = call.arguments.command;
@@ -64,6 +72,13 @@ export default defineFacet((host) => {
 				],
 			}),
 		]);
+	});
+	switchesTools(self, ThreadsToolsKind, {
+		description: ORGANIZE_DESCRIPTION,
+		instructions: ORGANIZE_INSTRUCTIONS,
+		names: THREADS_SWITCHES,
+		seed: "Threads",
+		scope: "main",
 	});
 });
 

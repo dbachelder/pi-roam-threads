@@ -51,6 +51,16 @@ describe("a session's group", () => {
 		it(`${name}: ${group}`, () => assert.equal(groupOf(row, request, NOW), group));
 });
 
+it("counts a session whose agent waits as working, unless it needs the person or was put away", () => {
+	const group = (row: SessionFacts, request?: number) => groupOf(row, request, NOW, true);
+	assert.equal(group(facts({})), "working");
+	assert.equal(group(facts({}), 600), "inbox");
+	assert.equal(group(facts({}, { attention: "failed" })), "inbox");
+	assert.equal(group(facts(pinned)), "pinned");
+	assert.equal(group(facts(settled)), "settled");
+	assert.equal(group(facts(snoozed(NOW + 1))), "snoozed");
+});
+
 it("stores an ended snooze as a return at its wake time, an early wake at now, and nothing else", () => {
 	assert.equal(returnedAt(facts(snoozed(NOW - 10)), undefined, NOW), NOW - 10);
 	assert.equal(returnedAt(facts(snoozed(NOW + 10)), 600, NOW), NOW);

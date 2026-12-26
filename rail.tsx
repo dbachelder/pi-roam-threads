@@ -15,10 +15,12 @@ import {
 	usePageSlot,
 } from "@earendil-works/pi-roam/v1/web";
 import type { CodingRailSection, RailModel } from "@earendil-works/pi-roam/v1/web/coding";
-import { type ComponentType, useCallback, useMemo, useState } from "react";
+import { type ComponentType, type ReactNode, useCallback, useMemo, useState } from "react";
+import type { Pending } from "./grouping.ts";
 import { useLastProject } from "./last-project.ts";
 import { useMarksForMenus } from "./marks-held.ts";
 import { messages } from "./messages.ts";
+import { Orders } from "./orders.tsx";
 import { SnoozeSheet } from "./snooze-sheet.tsx";
 import styles from "./threads.module.css";
 import { Threads } from "./threads.tsx";
@@ -32,6 +34,17 @@ import { threadsWeb } from "./web-plugin.ts";
 type RailTab = CodingRailSection & {
 	readonly tab: { readonly title: MessageData; readonly component: ComponentType<{ readonly root: WorkspaceId }> };
 };
+
+/**
+ * A rail section that knows which sessions' agents wait for something: `waits` is mounted, showing nothing, and tells
+ * `onChange` each time they change. Such a session counts as working. A shape, for `RailTab`'s reason.
+ */
+type RailWaits = CodingRailSection & {
+	readonly waits: ComponentType<{ readonly onChange: (sessions: Pending) => void }>;
+};
+
+const hasWaits = (section: CodingRailSection): section is RailWaits =>
+	(section as Partial<RailWaits>).waits !== undefined;
 
 const isTab = (section: CodingRailSection): section is RailTab =>
 	section.slot === "body" && (section as Partial<RailTab>).tab !== undefined;
@@ -53,6 +66,7 @@ export function ThreadsRail({ model }: { readonly model: RailModel }) {
 	const [first, ...others] = sections
 		.filter(({ slot }) => slot === "header")
 		.map(({ part, component: Section }) => <Section key={part} model={model} root={root} />);
+	const { pending, tellers } = usePending(sections);
 	useMarksForMenus();
 	return (
 		<nav aria-label={t("rail")} className={styles.rail} data-coding-rail={root}>
@@ -61,6 +75,8 @@ export function ThreadsRail({ model }: { readonly model: RailModel }) {
 				<New model={model} />
 				{others}
 			</Stack>
+			<Orders />
+			{tellers}
 			<Tabs.Root className={styles.views} onValueChange={(next: string) => setView(next)} value={view}>
 				<Tabs.List aria-label={t("view")} className={styles.tabs}>
 					<Tabs.Tab className={styles.tab} value="threads">
@@ -85,7 +101,7 @@ export function ThreadsRail({ model }: { readonly model: RailModel }) {
 					value={view}
 				>
 					{view === "threads" ? (
-						<Threads model={model} />
+						<Threads model={model} pending={pending} />
 					) : tab !== undefined ? (
 						<tab.component root={root} />
 					) : (
@@ -100,6 +116,37 @@ export function ThreadsRail({ model }: { readonly model: RailModel }) {
 			<SnoozeSheet />
 		</nav>
 	);
+}
+
+/** The sessions the sections' `waits` tell of, and those components, to mount. */
+function usePending(sections: readonly CodingRailSection[]): {
+	readonly pending: Pending;
+	readonly tellers: ReactNode;
+} {
+	const [told, setTold] = useState<ReadonlyMap<string, Pending>>(new Map());
+	const tell = useCallback(
+		(part: string, sessions: Pending) => setTold((before) => new Map(before).set(part, sessions)),
+		[],
+	);
+	const telling = sections.filter(hasWaits);
+	const parts = telling.map(({ part }) => part).join(" ");
+	const pending = useMemo(
+		() => new Set(parts.split(" ").flatMap((part) => [...(told.get(part) ?? [])])),
+		[told, parts],
+	);
+	return {
+		pending,
+		tellers: telling.map(({ part, waits }) => <Teller key={part} part={part} tell={tell} waits={waits} />),
+	};
+}
+
+function Teller({
+	part,
+	tell,
+	waits: Waits,
+}: Pick<RailWaits, "part" | "waits"> & { readonly tell: (part: string, sessions: Pending) => void }) {
+	const onChange = useCallback((sessions: Pending) => tell(part, sessions), [part, tell]);
+	return <Waits onChange={onChange} />;
 }
 
 /** A body section as the built-in rail draws it. */

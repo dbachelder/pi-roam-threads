@@ -13,6 +13,7 @@ import {
 	method,
 	obj,
 	oneOf,
+	PersonId,
 	type SelectionDefinition,
 	Server,
 	SessionId,
@@ -21,6 +22,7 @@ import {
 	unread,
 } from "@earendil-works/pi-roam/v1";
 import { MachineId } from "@earendil-works/pi-roam/v1/environments";
+import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { threadsPlugin } from "./plugin.ts";
 
@@ -155,5 +157,56 @@ export const SessionWaits = threadsPlugin.remote("waits", {
 	methods: {
 		/** One is over now. */
 		over: method(obj({})),
+	},
+});
+
+/** The agents' tools' switches, in the order Settings shows them. */
+export const THREADS_SWITCHES = ["organize"] as const;
+
+/** The agents' tools (`dbachelder__threads__tools__organize`), one switch each; the plugin seeds one in Pi. */
+export const ThreadsToolsKind = threadsPlugin.thing("tools", toolSwitches(THREADS_SWITCHES, "Threads"));
+
+/** What an agent can be asked to do with its own session in the sidebar of the person who asks. */
+export const OrderAction = oneOf("snooze", "unsnooze", "settle", "unsettle", "pin", "unpin");
+export type OrderAction = Static<typeof OrderAction>;
+
+/** What an order is about: how the session is filed, or its pin. */
+export const OrderPart = oneOf("filing", "pin");
+export type OrderPart = Static<typeof OrderPart>;
+
+/**
+ * What a person asked a session's agent to do with it, until a page of theirs has done it: `at` when, `until` when a
+ * snooze ends (0 for the rest). A pin and a filing stand beside each other; a newer one of the same `part` replaces it.
+ */
+export const Order = obj({
+	session: SessionId,
+	part: OrderPart,
+	action: OrderAction,
+	until: EpochMs,
+	at: EpochMs,
+});
+export type Order = Static<typeof Order>;
+
+/** For a session's agents: files their session for `person`, whose message they are answering (`organize.ts`). */
+export const AgentOrders = threadsPlugin.remote("agent-orders", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({ session: SessionId }),
+	state: {},
+	methods: {
+		ask: method(obj({ person: PersonId, action: OrderAction, until: EpochMs })),
+	},
+});
+
+/** The calling person's own open orders, the oldest first; their page carries each out and says so. */
+export const MyOrders = threadsPlugin.remote("my-orders", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({ person: PersonId }),
+	state: { orders: listOf(Order) },
+	methods: {
+		done: method(obj({ session: SessionId, part: OrderPart, at: EpochMs })),
 	},
 });

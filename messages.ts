@@ -13,6 +13,7 @@ export const messages = threadsPlugin.messages({
 		pinned: "Pinned",
 		inbox: "Inbox",
 		working: "Working",
+		waiting: "Waiting",
 		snoozed: "Snoozed",
 		settled: "Settled",
 		archived: "Archived",
@@ -59,5 +60,10 @@ export const messages = threadsPlugin.messages({
 		draft: "draft",
 		merged: "merged",
 		closed: "closed",
+		// The tools kind's Settings (`switchesPage`).
+		kindTitle: "Threads",
+		toolsNote: "Agents can snooze, settle and pin their own session in your sidebar when you ask them to.",
+		toolsHidden: "Disabled here: agents here and below can't organize their session.",
+		toolOrganize: "Snooze, settle and pin their session",
 	},
 });
