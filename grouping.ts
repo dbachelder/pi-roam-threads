@@ -10,6 +10,9 @@ export type SessionFacts = Pick<SelectionRow, "touchedAt" | "attention" | "marks
 /** The sessions waiting on the person, each with its newest open request's time. */
 export type Waiting = ReadonlyMap<WorkspaceId, number>;
 
+/** The sessions whose agent waits for something to happen and goes on by itself then (`RailWaits` in `rail.tsx`). */
+export type Pending = ReadonlySet<WorkspaceId>;
+
 /** How the person filed a session. A row holds only stored marks: a missing one is at its fallback. */
 export function filingOf({ marks }: Pick<SessionFacts, "marks">) {
 	const number = (name: string) => {
@@ -35,13 +38,15 @@ function raisedHand(facts: SessionFacts, requestAt: number | undefined): boolean
 	return facts.attention === "failed" && (!failedBefore || facts.touchedAt > at);
 }
 
-export function groupOf(facts: SessionFacts, requestAt: number | undefined, now: number): Group {
+/** `pending`: its agent waits for something, which is work under way as much as a run is. */
+export function groupOf(facts: SessionFacts, requestAt: number | undefined, now: number, pending = false): Group {
 	const { filed, at, until, pinned } = filingOf(facts);
 	if (filed === "snoozed" && until > now && !raisedHand(facts, requestAt)) return "snoozed";
 	const settled = filed === "settled" && (at === 0 || facts.touchedAt <= at);
 	if (settled && requestAt === undefined) return "settled";
 	if (pinned) return "pinned";
-	return facts.attention === "working" && requestAt === undefined ? "working" : "inbox";
+	const working = facts.attention === "working" || (pending && facts.attention === "none");
+	return working && requestAt === undefined ? "working" : "inbox";
 }
 
 /**
@@ -74,13 +79,14 @@ export function grouped<R extends SessionFacts & { readonly row: WorkspaceId }>(
 	rows: Iterable<R>,
 	waiting: Waiting,
 	now: number,
+	pending: Pending = new Set(),
 ): Readonly<Record<Group, readonly R[]>> {
 	const groups: Record<Group, R[]> = { pinned: [], inbox: [], working: [], snoozed: [], settled: [] };
 	const seen = new Set<WorkspaceId>();
 	for (const row of rows) {
 		if (seen.has(row.row)) continue;
 		seen.add(row.row);
-		groups[groupOf(row, waiting.get(row.row), now)].push(row);
+		groups[groupOf(row, waiting.get(row.row), now, pending.has(row.row))].push(row);
 	}
 	const newest = (time: (row: R) => number) => (a: R, b: R) => time(b) - time(a);
 	groups.pinned.sort(newest((row) => row.touchedAt));

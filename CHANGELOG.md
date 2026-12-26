@@ -1,3 +1,12 @@
+## [0.8.0]
+
+### Added
+
+- Agents can snooze, settle and pin their own session, and undo each, in the sidebar of the person who asks: "snooze
+  this until Friday". One switch in Settings turns it off.
+- A session whose agent waits for something ("go on once the PR is merged") is in Working and says Waiting, and returns
+  to the Inbox when the agent is done, with [Automation](https://github.com/dbachelder/pi-roam-automation) 0.6.0 or newer.
+
 ## [0.7.1]
 
 ### Changed

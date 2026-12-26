@@ -39,7 +39,16 @@ import {
 	WorkingSessions,
 } from "./contract.ts";
 import { giveBack } from "./filing.ts";
-import { filingOf, type Group, grouped, groupOf, nextWake, returnedAt, type Waiting } from "./grouping.ts";
+import {
+	filingOf,
+	type Group,
+	grouped,
+	groupOf,
+	nextWake,
+	type Pending,
+	returnedAt,
+	type Waiting,
+} from "./grouping.ts";
 import { messages } from "./messages.ts";
 import { threadsPlugin } from "./plugin.ts";
 import { asWorking, useSending } from "./sending.ts";
@@ -72,7 +81,7 @@ function moreOf(...lists: readonly List<unknown>[]): More | undefined {
 	return left.length === 0 ? undefined : (ctx) => Promise.all(left.map((more) => more(ctx)));
 }
 
-export function Threads({ model }: { readonly model: RailModel }) {
+export function Threads({ model, pending }: { readonly model: RailModel; readonly pending: Pending }) {
 	const { t } = useWords();
 	const { root } = model;
 	const machines = useMachineNames(root);
@@ -95,10 +104,10 @@ export function Threads({ model }: { readonly model: RailModel }) {
 	);
 	const now = useNow(nextWake(rowsOf(snoozed), Date.now()));
 	useReturns(rowsOf(snoozed), waiting, now);
-	const groups = grouped(rows, waiting, now);
+	const groups = grouped(rows, waiting, now, pending);
 	if (unfiled.kind === "unavailable") return <NotAvailable />;
 	const failed = lists.find((list) => list.kind === "failed");
-	const shared = { model, now, waiting, machines };
+	const shared = { model, now, waiting, pending, machines };
 	const moreInbox = moreOf(unfiled, returned, revived);
 	const settledRows = grouped(
 		rowsOf(settled).filter(({ row }) => !sending.has(row)),
@@ -243,17 +252,27 @@ type RowsProps = {
 	readonly model: RailModel;
 	readonly now: number;
 	readonly waiting: Waiting;
+	readonly pending: Pending;
 	readonly machines: Machines;
 };
 
-function Rows({ rows, now, waiting, ...shared }: RowsProps & { readonly rows: readonly Row[] }) {
+function Rows({ rows, now, waiting, pending, ...shared }: RowsProps & { readonly rows: readonly Row[] }) {
 	return (
 		<SideNavigation.Root>
 			<SideNavigation.List className={styles.list}>
 				{rows.map((row) => {
 					const asked = waiting.get(row.row);
-					const group = groupOf(row, asked, now);
-					return <SessionRow {...shared} asks={asked !== undefined} group={group} key={row.row} row={row} />;
+					const waits = pending.has(row.row);
+					return (
+						<SessionRow
+							{...shared}
+							asks={asked !== undefined}
+							group={groupOf(row, asked, now, waits)}
+							key={row.row}
+							row={row}
+							waits={waits}
+						/>
+					);
 				})}
 			</SideNavigation.List>
 		</SideNavigation.Root>

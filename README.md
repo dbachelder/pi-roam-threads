@@ -17,7 +17,7 @@ pi-roam plugin install npm:@dbachelder/pi-roam-threads
 
 Or from git: `pi-roam plugin install git:github.com/dbachelder/pi-roam-threads`.
 
-Built against Pi Roam 1.11.0 and tested with 1.10.0 too; it needs 1.10.0 or a newer 1.x.
+Built against Pi Roam 1.11.0; it needs 1.10.0 or a newer 1.x.
 
 Pull request titles and states need the [GitHub CLI](https://cli.github.com), signed in on the machines your sessions
 work on.
@@ -28,7 +28,7 @@ work on.
 | --- | --- |
 | Pinned | Sessions you pinned; the same pins as the project tree's. Shown while there are any. |
 | Inbox | Everything waiting for you: finished, failed, or asking you something. It has no header and is always open. |
-| Working | Sessions with a run going, from the moment you send a message. |
+| Working | Sessions with a run going, from the moment you send a message, or whose agent [waits for something](#with-automation). |
 | Snoozed | Sessions put away until a time, or until you wake them. |
 | Settled | Sessions you are done with. |
 | Archived | Archived sessions, with Restore. |
@@ -55,6 +55,19 @@ A snooze lasts 30 minutes, an hour, until tomorrow or next Monday at 9:00, or un
 - Settle isn't offered while a session works.
 - The groups are your own: other people in a shared workspace don't see them. They follow you across devices.
 
+## Ask the agent
+
+Tell a session's agent "snooze this until Friday at 2", "we're done here" or "pin this", and it files its own session in
+your sidebar. It has one tool for that, `organize`, modeled after T3 Code's `t3_thread_organize`: snooze, settle, pin,
+and the way back from each.
+
+- It is told to do so only when you ask. Waiting for something doesn't snooze a session.
+- Only the sidebar of the person whose message it is answering changes, and only for that session.
+- Settling happens once the agent has answered. If its run fails or you stop it, nothing is settled.
+- The move is made by your open Pi Roam page. With none open, it happens when you next open one.
+
+To take the tool away, switch it off under **Threads** in the settings of Pi, a project or a session.
+
 ## With Automation
 
 Optional: [Automation](https://github.com/dbachelder/pi-roam-automation) (0.4.0 or newer, on Pi Roam 1.11.0 or newer)
@@ -69,11 +82,14 @@ filter, sort, make, edit and switch off schedules and waits.
 
 <img alt="The Automations tab: a search field, a filter and a sort above five automations, each with a switch and a second line saying when it runs and in which session" src="https://raw.githubusercontent.com/dbachelder/pi-roam-automation/main/docs/7-tab.png" width="384">
 
+With Automation 0.6.0 or newer, a session whose agent waits for something is in Working, marked **Waiting**, until the
+wait is over and the agent has answered. Then it is back in the Inbox. This too is for the Pi's owners.
+
 A session can also stay out of sight until something happens:
 
-1. Tell the agent what to wait for: "go on once PR 412 is merged". It sets up the wait and ends its turn.
-2. Snooze the session until you wake it.
-3. When the PR is merged, the agent goes on and the session leaves Snoozed. The same happens at the wait's deadline, and
+1. Tell the agent: "snooze this until PR 412 is merged, then deploy". It sets up the wait, snoozes the session until the
+   wait's deadline and ends its turn. Or snooze it yourself.
+2. When the PR is merged, the agent goes on and the session leaves Snoozed. The same happens at the wait's deadline, and
    when its script has been failing for an hour.
 
 Only a wait does that: Automation's other schedules leave the snooze alone.
@@ -95,7 +111,7 @@ open one it is read again every 5 minutes, and at once after the session's own `
 
 ## Differences from T3 Code
 
-Not here: pull requests found from the checked-out branch, manual order, thread groups and automatic settling. This
+Not here: agents organizing other sessions than their own, pull requests found from the checked-out branch, manual order, thread groups and automatic settling. This
 plugin is a separate project, not made by or affiliated with the T3 Code team.
 
 ## How it works
@@ -106,8 +122,12 @@ the group on the page, which knows the time and your open requests. When a snooz
 `worker.ts` tells the server when a wait is over, by the name of the input that wakes the agent (`waits.ts`).
 `waits-server.ts` keeps the time and the page ends the snooze (`wait-over.tsx`), as the marks are yours to write.
 
+`organize.ts` is the agents' tool. `orders-server.ts` keeps what it was asked for until a page of that person has set
+the marks (`orders.tsx`).
+
 The Automations tab is Automation's own component: a section another plugin adds to the coding app's rail gets a tab
-when it carries `tab: { title, component }` (`RailTab` in `rail.tsx`).
+when it carries `tab: { title, component }` (`RailTab` in `rail.tsx`). One that carries `waits` tells which sessions'
+agents wait for something (`RailWaits`).
 
 Pull requests take three parts: `worker.ts` finds them in what the agents run (`pulls.ts` has the rules),
 `pulls-server.ts` stores them and asks `gh`, `pull-links.tsx` shows them. A row's first line is Pi Roam's own
