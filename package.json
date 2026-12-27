@@ -1,6 +1,6 @@
 {
 	"name": "@dbachelder/pi-roam-threads",
-	"version": "0.8.0",
+	"version": "0.8.1",
 	"description": "A Pi Roam sidebar that groups sessions into Inbox, Working, Snoozed, Settled and Archived.",
 	"keywords": [
 		"pi-roam",

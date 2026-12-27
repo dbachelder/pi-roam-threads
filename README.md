@@ -42,7 +42,8 @@ A row shows the session's name and status, then its machine, project and pull re
 Snooze and Settle, or the way back from either. Everything else is in its right-click menu; without a pointer, under ⋯.
 
 A machine whose name starts with an emoji (`🚀 workstation`) shows that emoji instead of the laptop or server icon. A
-project's (`🛍️ web-shop`) takes the place of its two letters.
+project's (`🛍️ web-shop`) takes the place of its two letters. A symbol or Chinese character with a space after it
+(`★ web-shop`, `木 web-shop`) works too.
 
 <img alt="The snooze times, opened from a session's row" src="https://raw.githubusercontent.com/dbachelder/pi-roam-threads/main/screenshots/snooze.png" width="740">
 
