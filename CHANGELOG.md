@@ -1,3 +1,10 @@
+## [0.8.1]
+
+### Fixed
+
+- A project or machine whose name starts with a symbol or Chinese character that is no emoji, and a space (`⽊ web-shop`),
+  shows it instead of its letters or icon.
+
 ## [0.8.0]
 
 ### Added

@@ -14,6 +14,14 @@ const CASES: readonly (readonly [string, string | undefined])[] = [
 	["\u{1F5A5} desktop", "\u{1F5A5}\u{FE0F}"],
 	["\u{26A1}byteforce", "\u{26A1}"],
 	["\u{26A1}\u{FE0F}byteforce", "\u{26A1}"],
+	["\u{2F4A} pi-roam-cliproxy", "\u{2F4A}"],
+	["\u{6728} pi-roam-cliproxy", "\u{6728}"],
+	["★ favourites", "★"],
+	["\u{6728}\u{6751} shop", undefined],
+	["\u{6728}", undefined],
+	["é shop", undefined],
+	["A team", undefined],
+	["+ extras", undefined],
 	["byteforce 🚀", undefined],
 	["1st", undefined],
 	["#build", undefined],
@@ -28,4 +36,5 @@ it("gives the name without its emoji, however it is spelled", () => {
 	assert.equal(leadingEmoji("\u{26A1}\u{FE0F}byteforce")?.rest, "byteforce");
 	assert.equal(leadingEmoji("🚀🔥 both")?.rest, "🔥 both");
 	assert.equal(leadingEmoji("😡")?.rest, "");
+	assert.equal(leadingEmoji("\u{2F4A} pi-roam-cliproxy")?.rest, "pi-roam-cliproxy");
 });
